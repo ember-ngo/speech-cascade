@@ -9,7 +9,8 @@
     "test": "ng test --no-watch",
     "typecheck": "ngc -p tsconfig.app.json --noEmit && tsc -p e2e",
     "lint": "ng lint",
-    "e2e": "playwright test"
+    "e2e": "playwright test --project fakes",
+    "e2e:models": "playwright test --project models"
   },
   "private": true,
   "dependencies": {

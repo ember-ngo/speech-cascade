@@ -179,7 +179,7 @@ export function createVoice(config: VoiceConfig = {}): Voice {
 
   let disposed = false;
   let thinking = false;
-  let activity: 'listening' | 'speaking' | null = null;
+  let activity: 'listening' | 'thinking' | 'speaking' | null = null;
   /** Aborts the current listen or speak. */
   let current: AbortController | null = null;
   /** Aborts loading and open questions. Shared, because both tasks load through one queue. */
@@ -476,6 +476,11 @@ export function createVoice(config: VoiceConfig = {}): Voice {
             signal,
             onPartial: (partial) => {
               if (!signal.aborted) refresh({ partial });
+            },
+            onAudioEnd: () => {
+              if (signal.aborted) return;
+              activity = 'thinking';
+              refresh();
             },
           });
           activity = 'listening';

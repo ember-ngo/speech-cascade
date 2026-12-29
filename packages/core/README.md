@@ -24,4 +24,31 @@ For one direction only, use `voice.listen()` or `voice.speak(text)`.
 
 **The browser's default recognition may send audio to the browser vendor's servers.** The user is asked before it is used. `browserOnDeviceRecognition()` keeps the voice on the device, in browsers that support it.
 
-On-device models are not available yet.
+## On-device recognition
+
+```ts
+import { whisperBackends } from '@speech-cascade/core/whisper';
+
+const voice = createVoice({
+  recognition: [...whisperBackends(), browserDefaultRecognition()],
+});
+```
+
+This adds Whisper base for English, on WebGPU or WASM. Nothing is downloaded until it is chosen:
+
+| Backend               | Download     |
+| --------------------- | ------------ |
+| `whisper-base-webgpu` | about 170 MB |
+| `whisper-base-wasm`   | about 90 MB  |
+
+The user is asked before a download over 100 MB. Change that with `limits: { askAboveMB }`. To use other Whisper models or your own server, pass a catalog: `whisperBackends(await loadCatalog(url))`.
+
+A strict Content Security Policy needs these entries:
+
+```
+script-src 'self' blob: 'wasm-unsafe-eval';
+worker-src blob:;
+connect-src 'self' https://huggingface.co https://*.hf.co https://cdn.jsdelivr.net;
+```
+
+On-device synthesis is not available yet.

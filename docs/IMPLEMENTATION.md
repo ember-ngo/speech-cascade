@@ -4,7 +4,7 @@ What is built and what comes next. The design and the reasons behind it are in [
 
 Tick an item when it is merged with tests. The order of the steps is a proposal, so change it as you learn more.
 
-**Next up:** step 5, on-device models. It starts with choosing the models.
+**Next up:** the synthesis half of step 5. It needs a decision about the eSpeak NG license first.
 
 ## 1. Workspace setup
 
@@ -45,13 +45,14 @@ This comes before the on-device models because it needs no downloads.
 
 ## 5. On-device models
 
-- [ ] Choose the first recognition and synthesis models by size, quality and license
-- [ ] Run real speech through browser-whisper and kokoro-js
+- [x] Choose the first recognition model: Whisper base, run directly on Transformers.js
+- [x] Run recorded speech through it on WebGPU and WASM (`pnpm e2e:models`)
+- [ ] Choose the first synthesis model. Kokoro needs a phonemizer, and `phonemizer` contains GPL-3.0 code (eSpeak NG)
 - [ ] Table of memory and speed per model and device class, to feed the estimates
-- [ ] Downloads: ask above the limit, progress, cancel, hash check and persistent storage
-- [ ] Recognition backend (WebGPU and WASM), as its own entry point
+- [x] Downloads: ask above the limit, progress, cancel, hash check and persistent storage
+- [x] Recognition backend (WebGPU and WASM), as its own entry point
 - [ ] Synthesis backend (WebGPU and WASM), as its own entry point
-- [ ] Content Security Policy check and timeout, so a blocked package reports an error
+- [x] Content Security Policy check and timeout, so a blocked page reports an error
 - [x] Move to the next backend after a failure, asking first about a download or sending voice off the device
 
 ## 6. Angular setup and settings panel

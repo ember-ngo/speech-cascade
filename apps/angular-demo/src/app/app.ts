@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, signal } from '@angular/core';
 import { snapshotSignal } from '@speech-cascade/angular';
 import { createConversation, createVoice, type ListeningMode } from '@speech-cascade/core';
@@ -7,15 +8,18 @@ import {
   browserOnDeviceRecognition,
   browserRemoteVoices,
 } from '@speech-cascade/core/browser';
+import { whisperBackends } from '@speech-cascade/core/whisper';
 
 @Component({
   selector: 'demo-root',
+  imports: [DecimalPipe],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
 export class App {
   private readonly voice = createVoice({
-    recognition: [browserOnDeviceRecognition(), browserDefaultRecognition()],
+    // The browser's default recognition may send the voice to a server, so it comes last.
+    recognition: [browserOnDeviceRecognition(), ...whisperBackends(), browserDefaultRecognition()],
     synthesis: [browserLocalVoices(), browserRemoteVoices()],
   });
   private readonly conversation = createConversation(this.voice, {

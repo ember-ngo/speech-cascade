@@ -51,6 +51,7 @@ async function listen(change: Partial<ListenRequest> = {}) {
     untilStopped: false,
     signal: new AbortController().signal,
     onPartial: () => undefined,
+    onAudioEnd: () => undefined,
     ...change,
   });
   recognition.result.catch(() => undefined);
@@ -106,6 +107,7 @@ test('on-device recognition needs the browser’s promise, and may need a langua
     untilStopped: false,
     signal: new AbortController().signal,
     onPartial: () => undefined,
+    onAudioEnd: () => undefined,
   });
   expect(FakeRecognition.last.processLocally).toBe(true);
 });

@@ -102,6 +102,8 @@ export interface ListenRequest {
   /** Aborting discards what was heard. */
   signal: AbortSignal;
   onPartial: (text: string) => void;
+  /** Call this when the microphone closes, if working out the text then takes a moment. */
+  onAudioEnd: () => void;
 }
 
 export interface Recognition {

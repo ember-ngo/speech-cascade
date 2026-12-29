@@ -1,12 +1,37 @@
+import { join } from 'node:path';
+
 import { defineConfig, devices } from '@playwright/test';
 
 const url = 'http://localhost:4210';
+const speech = join(__dirname, 'e2e/fixtures/jfk.wav');
 
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env['CI'],
-  use: { baseURL: url },
-  projects: [{ name: 'chromium', use: devices['Desktop Chrome'] }],
+  use: { ...devices['Desktop Chrome'], baseURL: url },
+  projects: [
+    { name: 'fakes', testMatch: 'conversation.spec.ts' },
+    {
+      // Downloads the real models and plays a recording as the microphone. See `pnpm e2e:models`.
+      name: 'models',
+      testMatch: 'whisper.spec.ts',
+      timeout: 120_000,
+      fullyParallel: true,
+      use: {
+        permissions: ['microphone'],
+        launchOptions: {
+          args: [
+            '--use-fake-device-for-media-stream',
+            '--use-fake-ui-for-media-stream',
+            `--use-file-for-fake-audio-capture=${speech}%noloop`,
+            '--enable-unsafe-webgpu',
+            '--enable-features=Vulkan',
+            '--use-angle=vulkan',
+          ],
+        },
+      },
+    },
+  ],
   webServer: {
     command: 'pnpm start --port 4210',
     url,

@@ -4,6 +4,9 @@
 
   <p role="status">
     State: <strong>{{ state().state }}</strong>
+    @if (state().progress?.fraction; as fraction) {
+      <progress [value]="fraction" aria-label="Download"></progress>
+    }
     @if (state().partial) {
       <span>“{{ state().partial }}”</span>
     }
@@ -26,7 +29,7 @@
           <p>
             “{{ question.backend.name }}” needs a download
             @if (question.downloadMB) {
-              of {{ question.downloadMB }} MB
+              of {{ question.downloadMB | number: '1.0-0' }} MB
             } @else {
               of unknown size
             }

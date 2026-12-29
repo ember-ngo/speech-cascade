@@ -2,7 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 
 /** Test browsers have no speech engine, so this replaces the engine and keeps the rest real. */
 async function fakeSpeech(page: Page): Promise<void> {
+  // Use the stand-in first, and keep the real models from downloading.
+  await page.route(/huggingface\.co|jsdelivr\.net/, (route) => route.abort());
   await page.addInitScript(() => {
+    const settings = { order: { recognition: ['browser-default'] } };
+    localStorage['speech-cascade'] ??= JSON.stringify(settings);
     class Recognition {
       onresult?: (event: object) => void;
       onend?: () => void;
@@ -72,4 +76,24 @@ test('explains why voice is unavailable after the user says no', async ({ page }
   await page.getByRole('button', { name: 'No', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('No recognition backend can be used');
   await expect(page.getByText('unavailable (declined)')).toBeVisible();
+});
+
+test('reports a security policy that blocks the speech worker, instead of hanging', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { SpeechRecognition: undefined, webkitSpeechRecognition: undefined });
+  });
+  await page.route('/', async (route) => {
+    const response = await route.fetch();
+    const policy = "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), 'content-security-policy': policy },
+    });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Talk', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('No recognition backend can be used');
+  await expect(page.getByText(/Whisper base \(WASM\):\s+unavailable \(failed\)/)).toBeVisible();
 });

@@ -52,16 +52,19 @@ The core stays small. Each backend is a separate entry point, loaded only when i
 
 ### Proposed building blocks
 
-The on-device backends wrap existing packages rather than running models directly:
+The on-device backends run models on [Transformers.js](https://github.com/huggingface/transformers.js) directly. Wrapper packages were considered, but browser-whisper and kokoro-js need different major versions of it, and neither lets the library check hashes, time out or report a blocked page.
 
-- **Recognition:** [browser-whisper](https://github.com/tanpreetjolly/browser-whisper), which uses WebGPU with a WASM fallback and caches models
-- **Synthesis:** [kokoro-js](https://www.npmjs.com/package/kokoro-js), last released in May 2025
+- **Recognition:** Whisper base, on WebGPU (about 170 MB with the engine) or WASM (about 90 MB). It runs in a worker that is bundled into the package and started from a `blob:` address, so apps need no build configuration.
+- **End of speech:** judged by loudness, which needs no extra download. A small speech detection model could replace it if noisy rooms prove to be a problem.
+- **Synthesis:** undecided. Kokoro is the candidate, but it needs text turned into phonemes. The usual package for that, `phonemizer`, is labelled Apache-2.0 but contains eSpeak NG, which is GPL-3.0.
 
 WASM can use several threads if the app’s page sends two response headers (COOP and COEP). Without them it falls back to one thread and runs slower. The library detects which applies and uses it in the speed estimate, so apps never have to set the headers. WebGPU does not depend on them.
 
 The app developer decides whether to use threads, because the headers affect the rest of their page. The default is no headers. The choices are listed under “Options for faster WASM” below.
 
 ### Angular test results
+
+These tests were made with the wrapper packages, before the change described above.
 
 Both packages build in a new Angular 21 app with no custom configuration, and their code loads only when speech starts. On a server with no special headers:
 

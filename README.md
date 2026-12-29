@@ -2,7 +2,7 @@
 
 Speech recognition and speech synthesis for any website, using the best option the device can run. The design is in [docs/HLD.md](docs/HLD.md), and progress is tracked in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md).
 
-Voice conversations work through the browser's own speech features. On-device models and the settings panel are not written yet.
+Voice conversations work, with speech recognized by Whisper on the device or by the browser. On-device synthesis and the settings panel are not written yet.
 
 | Path                | Package                   | Purpose                                   |
 | ------------------- | ------------------------- | ----------------------------------------- |
@@ -19,6 +19,7 @@ pnpm install
 pnpm demo:angular    # build the libraries, then serve the demo on http://localhost:4200
 pnpm build           # build everything, in dependency order
 pnpm test
+pnpm e2e:models      # real models and recorded speech; downloads about 260 MB
 pnpm e2e             # browser tests; first run: pnpm --filter angular-demo exec playwright install chromium-headless-shell
 pnpm lint
 pnpm typecheck
