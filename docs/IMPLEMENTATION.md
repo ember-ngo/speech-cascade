@@ -14,8 +14,6 @@ Tick an item when it is merged with tests. The order of the steps is a proposal,
 - [x] Angular demo app that uses the built libraries
 - [x] Package checks with publint and Are the Types Wrong
 - [x] Changesets, with CI and release workflows written
-- [ ] See the CI workflow pass on GitHub
-- [ ] Confirm the `@speech-cascade` npm scope is available, and create the organization
 
 The core currently exports only the list of voice states, and `sc-voice-settings` is a placeholder that shows them.
 
@@ -79,6 +77,8 @@ This comes before the on-device models because it needs no downloads.
 - [ ] Getting started guide
 - [ ] Limits stated up front: WASM threads, Content Security Policy, cloud keys, browser recognition and download sizes
 - [ ] Test the faster WASM options with a YouTube embed
+- [ ] See the CI workflow pass on GitHub
+- [ ] Confirm the `@speech-cascade` npm scope is available, and create the organization
 - [ ] Publish the core and Angular packages to npm
 - [ ] Set up npm trusted publishing
 
