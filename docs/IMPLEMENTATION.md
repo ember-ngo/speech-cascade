@@ -39,7 +39,8 @@ This comes before the on-device models because it needs no downloads.
 - [x] Listening modes: push to talk, and pause while speaking (default)
 - [x] Voice in, reply as text and voice, working in the demo
 - [x] Playwright test of the whole loop in Chromium, with a stand-in for the speech engine
-- [ ] Try the demo with a real microphone in Chrome, Edge, Safari and Firefox
+- [x] Try the demo with a real microphone: browser recognition, and Whisper on WebGPU and WASM
+- [ ] Repeat that in each of Chrome, Edge, Safari and Firefox
 
 ## 5. On-device models
 
