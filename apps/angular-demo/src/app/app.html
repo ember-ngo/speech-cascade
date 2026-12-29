@@ -1,7 +1,96 @@
 <main>
   <h1>Speech Cascade</h1>
-  <p>Angular demo. The component below comes from <code>&#64;speech-cascade/angular</code>.</p>
-  <sc-voice-settings [state]="state()" />
-</main>
+  <p>Angular demo. Say something, and the browser says it back.</p>
 
-<router-outlet />
+  <p role="status">
+    State: <strong>{{ state().state }}</strong>
+    @if (state().partial) {
+      <span>“{{ state().partial }}”</span>
+    }
+  </p>
+
+  @if (state().question; as question) {
+    <section class="question" aria-label="Question">
+      @switch (question.kind) {
+        @case ('microphone') {
+          <p>
+            To hear you, this page needs your microphone. Your browser will ask for permission next.
+          </p>
+        }
+        @case ('off-device') {
+          <p>
+            “{{ question.backend.name }}” may send what you say to your browser’s vendor. Use it?
+          </p>
+        }
+        @case ('download') {
+          <p>
+            “{{ question.backend.name }}” needs a download
+            @if (question.downloadMB) {
+              of {{ question.downloadMB }} MB
+            } @else {
+              of unknown size
+            }
+            first. Download it?
+          </p>
+        }
+      }
+      <button type="button" (click)="question.answer(true)">Yes</button>
+      <button type="button" (click)="question.answer(false)">No</button>
+    </section>
+  }
+
+  @if (state().error; as error) {
+    <p role="alert">{{ error.message }}</p>
+  }
+
+  <p>
+    @if (!talk().active) {
+      <button type="button" (click)="start()">Talk</button>
+    } @else {
+      @if (pushToTalk() && state().state === 'listening') {
+        <button type="button" (click)="release()">Done talking</button>
+      }
+      @if (state().state === 'speaking') {
+        <button type="button" (click)="interrupt()">Interrupt</button>
+      }
+      <button type="button" (click)="stop()">Stop</button>
+    }
+  </p>
+  <label>
+    <input type="checkbox" [checked]="pushToTalk()" (change)="setMode(!pushToTalk())" />
+    Push to talk
+  </label>
+
+  <h2>Conversation</h2>
+  <ol>
+    @for (message of talk().messages; track $index) {
+      <li>
+        <strong>{{ message.role === 'user' ? 'You' : 'App' }}:</strong> {{ message.text }}
+      </li>
+    } @empty {
+      <li>Nothing yet.</li>
+    }
+  </ol>
+
+  <h2>Backends</h2>
+  @if (checkFailed()) {
+    <p role="alert">The backends could not be checked.</p>
+  }
+  @for (task of backends(); track task.title) {
+    <h3>{{ task.title }}</h3>
+    <ul>
+      @for (item of task.candidates; track item.backend.id) {
+        <li>
+          {{ item.backend.name }}:
+          @if (item.backend.id === task.active) {
+            in use
+          } @else if (item.verdict.status === 'available') {
+            available
+          } @else {
+            unavailable ({{ item.verdict.reason.code }})
+          }
+        </li>
+      }
+    </ul>
+  }
+</main>

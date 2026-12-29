@@ -4,7 +4,7 @@ What is built and what comes next. The design and the reasons behind it are in [
 
 Tick an item when it is merged with tests. The order of the steps is a proposal, so change it as you learn more.
 
-**Next up:** step 2, the core contracts.
+**Next up:** step 5, on-device models. It starts with choosing the models.
 
 ## 1. Workspace setup
 
@@ -15,32 +15,33 @@ Tick an item when it is merged with tests. The order of the steps is a proposal,
 - [x] Package checks with publint and Are the Types Wrong
 - [x] Changesets, with CI and release workflows written
 
-The core currently exports only the list of voice states, and `sc-voice-settings` is a placeholder that shows them.
+`sc-voice-settings` is still a placeholder. Step 6 replaces it.
 
 ## 2. Core contracts
 
-- [ ] Types: `DataLocation`, `Verdict`, `Estimate`, `Reason`, `Backend`, `Session` and `OptionSpec`
-- [ ] Catalog format, validation and loading a developer's own catalog
-- [ ] `createVoice` configuration, with defaults and locked settings
-- [ ] Status event stream
+- [x] Types: `DataLocation`, `Verdict`, `Estimate`, `Reason`, `Backend`, `Session` and `OptionSpec`
+- [x] Catalog format, validation and loading a developer's own catalog
+- [x] `createVoice` configuration, with defaults and locked settings
+- [x] Status event stream
 
 ## 3. Choosing a backend
 
-- [ ] Device checks: browser speech API, WebGPU, WASM and WASM threads
-- [ ] Estimates for download, memory and speed, with the app reserve and shared budget
-- [ ] Priority order, reasons for each rejected backend, and user overrides
-- [ ] "Voice is unavailable" result when nothing passes
+- [x] Device checks: browser speech API, WebGPU, WASM and WASM threads
+- [x] Estimates for download, memory and speed, with the app reserve and shared budget
+- [x] Priority order, reasons for each rejected backend, and user overrides
+- [x] "Voice is unavailable" result when nothing passes
 
 ## 4. First voice loop, using the browser's speech API
 
 This comes before the on-device models because it needs no downloads.
 
-- [ ] Recognition: separate "on device" and "default" backends, each labelled with where the voice goes
-- [ ] Synthesis, with a local or remote label for each voice
-- [ ] Microphone permission: explanation first, and help when access is blocked
-- [ ] Listening modes: push to talk, and pause while speaking (default)
-- [ ] Voice in, reply as text and voice, working in the demo
-- [ ] Playwright tests in real browsers
+- [x] Recognition: separate "on device" and "default" backends, each labelled with where the voice goes
+- [x] Synthesis, with a local or remote label for each voice
+- [x] Microphone permission: explanation first, and a clear error when access is blocked
+- [x] Listening modes: push to talk, and pause while speaking (default)
+- [x] Voice in, reply as text and voice, working in the demo
+- [x] Playwright test of the whole loop in Chromium, with a stand-in for the speech engine
+- [ ] Try the demo with a real microphone in Chrome, Edge, Safari and Firefox
 
 ## 5. On-device models
 
@@ -51,7 +52,7 @@ This comes before the on-device models because it needs no downloads.
 - [ ] Recognition backend (WebGPU and WASM), as its own entry point
 - [ ] Synthesis backend (WebGPU and WASM), as its own entry point
 - [ ] Content Security Policy check and timeout, so a blocked package reports an error
-- [ ] Move to the next backend after a failure, asking first about a download or sending voice off the device
+- [x] Move to the next backend after a failure, asking first about a download or sending voice off the device
 
 ## 6. Angular setup and settings panel
 
@@ -59,8 +60,9 @@ This comes before the on-device models because it needs no downloads.
 - [ ] Reordering by dragging and by keyboard
 - [ ] Controls generated from each backend's options
 - [ ] "Try it" button
+- [ ] Help with turning a blocked microphone back on
 - [ ] Advanced section for available GPU memory
-- [ ] Saved choices, one-time setup and `openSettings()`
+- [ ] Saved choices, one-time setup and `openSettings()` in the panel (the core already supports them)
 - [ ] "This can run faster" notice
 - [ ] Translatable text
 - [ ] Keyboard and screen reader check of the whole panel

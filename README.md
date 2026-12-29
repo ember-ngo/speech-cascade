@@ -2,7 +2,7 @@
 
 Speech recognition and speech synthesis for any website, using the best option the device can run. The design is in [docs/HLD.md](docs/HLD.md), and progress is tracked in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md).
 
-This repository is at the setup stage: the packages build, but the speech features are not written yet.
+Voice conversations work through the browser's own speech features. On-device models and the settings panel are not written yet.
 
 | Path                | Package                   | Purpose                                   |
 | ------------------- | ------------------------- | ----------------------------------------- |
@@ -19,6 +19,7 @@ pnpm install
 pnpm demo:angular    # build the libraries, then serve the demo on http://localhost:4200
 pnpm build           # build everything, in dependency order
 pnpm test
+pnpm e2e             # browser tests; first run: pnpm --filter angular-demo exec playwright install chromium-headless-shell
 pnpm lint
 pnpm typecheck
 pnpm format

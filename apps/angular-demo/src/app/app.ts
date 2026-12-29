@@ -1,14 +1,67 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-import { VoiceSettings } from '@speech-cascade/angular';
-import type { VoiceState } from '@speech-cascade/core';
+import { Component, computed, signal } from '@angular/core';
+import { snapshotSignal } from '@speech-cascade/angular';
+import { createConversation, createVoice, type ListeningMode } from '@speech-cascade/core';
+import {
+  browserDefaultRecognition,
+  browserLocalVoices,
+  browserOnDeviceRecognition,
+  browserRemoteVoices,
+} from '@speech-cascade/core/browser';
 
 @Component({
   selector: 'demo-root',
-  imports: [RouterOutlet, VoiceSettings],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
 export class App {
-  protected readonly state = signal<VoiceState>('ready');
+  private readonly voice = createVoice({
+    recognition: [browserOnDeviceRecognition(), browserDefaultRecognition()],
+    synthesis: [browserLocalVoices(), browserRemoteVoices()],
+  });
+  private readonly conversation = createConversation(this.voice, {
+    respond: (text) => `You said: ${text}`,
+  });
+
+  protected readonly state = snapshotSignal(this.voice);
+  protected readonly talk = snapshotSignal(this.conversation);
+  protected readonly pushToTalk = computed(() => this.state().listeningMode === 'push-to-talk');
+  protected readonly backends = computed(() => [
+    {
+      title: 'Listening',
+      candidates: this.state().recognition,
+      active: this.state().active.recognition,
+    },
+    {
+      title: 'Speaking',
+      candidates: this.state().synthesis,
+      active: this.state().active.synthesis,
+    },
+  ]);
+  protected readonly checkFailed = signal(false);
+
+  constructor() {
+    this.voice.check().catch(() => this.checkFailed.set(true));
+  }
+
+  protected start(): void {
+    this.conversation.start();
+  }
+
+  protected release(): void {
+    this.conversation.release();
+  }
+
+  protected interrupt(): void {
+    this.conversation.interrupt();
+  }
+
+  protected stop(): void {
+    this.conversation.stop();
+  }
+
+  protected setMode(pushToTalk: boolean): void {
+    const listeningMode: ListeningMode = pushToTalk ? 'push-to-talk' : 'pause-while-speaking';
+    this.conversation.stop();
+    this.voice.updateSettings({ listeningMode });
+  }
 }

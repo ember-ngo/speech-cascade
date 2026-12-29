@@ -176,17 +176,26 @@ The developer sets what is allowed and the defaults. The user chooses within tha
 const voice = createVoice({
   setup: "ask-once", // or "automatic"
   language: "en",
-  recognition: { order: ["browser", "webgpu", "wasm"] },
-  synthesis: { order: ["browser", "webgpu", "wasm"] },
+  // The app passes in the backends it wants, in order of priority.
+  recognition: [browserOnDeviceRecognition(), browserDefaultRecognition()],
+  synthesis: [browserLocalVoices(), browserRemoteVoices()],
   limits: { askAboveMB: 100, maxRealTimeFactor: 1 },
-  reserve: { gpuMemoryMB: 1024 }, wasmThreads: "auto", // or "single"
-  listening: { allowed: ["push-to-talk", "pause-while-speaking"], locked: false },
+  reserve: { gpuMemoryMB: 1024 },
+  wasmThreads: "auto", // or "single"
+  listening: { allowed: ["push-to-talk", "pause-while-speaking"] },
+  locked: ["order"], // settings the user cannot change
+});
+
+const conversation = createConversation(voice, {
+  respond: (text) => askMyApp(text), // a text, or a stream of parts
 });
 
 voice.openSettings(); // for the developer's own settings button
 ```
 
-Names and numbers here are illustrative.
+Backends are passed in rather than named, so that an app installs only the model packages it uses, and other developers can add their own. Each one is a small description, and its heavy code loads only when it is chosen.
+
+The core shows no user interface. When it needs the user to agree to something, its snapshot holds a `question`, which the panel or the app shows and answers.
 
 ### Setup panel
 
@@ -225,6 +234,10 @@ The default listening mode is to pause while speaking, because it avoids the sys
 | Pause while speaking (default) | On, but off while the system speaks | Tap to interrupt |
 | Always listening | On the whole time | Just talk |
 
+### Two layers
+
+`voice.listen()` and `voice.speak()` are the basic calls, for apps that need only one direction or their own turn-taking. `createConversation()` builds on them: the app supplies `respond(text)`, and it handles the turns, the `thinking` state and interruptions. A streamed reply is spoken sentence by sentence as it arrives.
+
 ### Echo
 
 Always listening needs protection from the speaker’s own sound:
@@ -235,7 +248,7 @@ Always listening needs protection from the speaker’s own sound:
 
 ### Status events
 
-The core publishes one stream of states: `downloading`, `ready`, `listening`, `thinking`, `speaking` and `error`. Apps use it for a microphone glow, a spinner or a progress bar. The app’s own processing sits between recognition and synthesis and drives `thinking`.
+The core publishes one stream of states: `idle` (nothing loaded yet), `downloading`, `ready`, `listening`, `thinking`, `speaking` and `error`. Apps use it for a microphone glow, a spinner or a progress bar. The app’s own processing sits between recognition and synthesis and drives `thinking`.
 
 ## Privacy, permissions and failures
 
@@ -248,7 +261,11 @@ Browser speech recognition needs care, because [by default it sends audio to a s
 - **Browser, on device:** offered when the browser [supports local processing](https://developer.mozilla.org/docs/Web/API/SpeechRecognition/available_static) for the language, and labelled local. It may need a language pack download first.
 - **Browser, default:** labelled as possibly leaving the device, since the browser does not say which it used.
 
-For browser speech synthesis, each voice reports whether it is local, so labels are per voice.
+For browser speech synthesis, each voice reports whether it is local, so labels are per voice. Local and online voices are therefore two backends as well.
+
+### Consent
+
+A backend that may send data off the device needs the user's agreement once, even with automatic setup. The answer is saved. If the user says no, the next backend is tried. The developer can turn the question off with `askBeforeOffDevice: false`.
 
 ### Downloads
 

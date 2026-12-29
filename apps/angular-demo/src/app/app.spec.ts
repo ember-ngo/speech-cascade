@@ -2,23 +2,13 @@ import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 
 describe('App', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-    }).compileComponents();
-  });
-
-  it('should create the app', () => {
+  it('lists the backends with the reason each is unavailable', async () => {
     const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
-
-  it('should render the library component', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Speech Cascade');
-    expect(compiled.querySelector('sc-voice-settings [aria-current]')?.textContent).toBe('ready');
+    const page = fixture.nativeElement as HTMLElement;
+    // jsdom has no speech support, so every backend is unavailable.
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(page.textContent).toMatch(/Browser, on this device:\s+unavailable \(not-supported\)/);
+    });
   });
 });

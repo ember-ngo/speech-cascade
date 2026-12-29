@@ -3,3 +3,4 @@
  */
 
 export * from './lib/voice-settings/voice-settings';
+export * from './lib/snapshot-signal';
