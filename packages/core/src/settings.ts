@@ -19,6 +19,8 @@ export interface Settings {
   options: Record<string, Record<string, OptionValue>>;
   microphoneExplained: boolean;
   setupDone: boolean;
+  /** The user wants the page to turn WASM threads on. Only the app can do that. */
+  fasterMode: boolean;
 }
 
 export type SettingName = keyof Settings;
@@ -33,6 +35,7 @@ export const defaultSettings: Settings = {
   options: {},
   microphoneExplained: false,
   setupDone: false,
+  fasterMode: false,
 };
 
 /** Where settings are kept. `localStorage` fits, and so does anything else with these methods. */
@@ -122,4 +125,5 @@ const validators: Record<SettingName, (value: unknown) => boolean> = {
     ),
   microphoneExplained: isBoolean,
   setupDone: isBoolean,
+  fasterMode: isBoolean,
 };

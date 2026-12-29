@@ -3,6 +3,7 @@ import { VoiceError, cancelled, isCancelled, messageOf } from './errors.js';
 import {
   checkBackends,
   deduct,
+  isOverridable,
   isUsable,
   memoryBudget,
   type Candidate,
@@ -100,6 +101,12 @@ export interface Listening {
   cancel(): void;
 }
 
+export interface Speaking {
+  /** Resolves when the text has been spoken. Rejects with the code `cancelled` after `cancel()`. */
+  result: Promise<void>;
+  cancel(): void;
+}
+
 export interface Voice extends Subscribable<VoiceSnapshot> {
   readonly language: string;
   readonly allowedListeningModes: readonly ListeningMode[];
@@ -112,6 +119,13 @@ export interface Voice extends Subscribable<VoiceSnapshot> {
   listen(options?: { untilStopped?: boolean }): Listening;
   /** Speaks a text, or a text that is still arriving. Stops listening first. */
   speak(text: string | AsyncIterable<string>): Promise<void>;
+  /**
+   * Hears one utterance with the given backend, even if it is not the first choice or its estimate
+   * failed. Never falls back to another one. Cancelling also stops its download.
+   */
+  tryListening(backendId: string): Listening;
+  /** Speaks with the given backend, under the same rules. `stop` cancels it. */
+  trySpeaking(backendId: string, text: string): Speaking;
   /** Shows the `thinking` state while the app works on a reply. Speaking ends it. */
   setThinking(thinking: boolean): void;
   /** Cancels listening, speaking, loading and any open question. */
@@ -185,7 +199,10 @@ export function createVoice(config: VoiceConfig = {}): Voice {
   /** Aborts loading and open questions. Shared, because both tasks load through one queue. */
   let loading = new AbortController();
   let queue: Promise<unknown> = Promise.resolve();
-  let finishSetup: (() => void) | null = null;
+  /** Open while the one-time setup is on screen. */
+  let setup: { done: Promise<void>; finish(): void; cancel(): void } | null = null;
+  /** What waits for the setup to finish, kept aside while the user tries backends in it. */
+  let held: AbortController | null = null;
   const loaded: { [T in SpeechTask]?: Loaded<T> } = {};
   /** Backends to skip until the settings change or the page reloads. */
   const skipped = new Map<Backend, { code: 'declined' } | { code: 'failed'; message: string }>();
@@ -216,10 +233,10 @@ export function createVoice(config: VoiceConfig = {}): Voice {
 
   // Choosing a backend
 
-  function ordered<B extends Backend>(task: SpeechTask, list: B[]): B[] {
+  function ordered<Item>(task: SpeechTask, list: Item[], idOf: (item: Item) => string): Item[] {
     const order = store.snapshot.settings.order[task] ?? [];
-    const rank = (backend: B): number => {
-      const index = order.indexOf(backend.id);
+    const rank = (item: Item): number => {
+      const index = order.indexOf(idOf(item));
       return index < 0 ? order.length : index;
     };
     return [...list].sort((a, b) => rank(a) - rank(b));
@@ -248,22 +265,30 @@ export function createVoice(config: VoiceConfig = {}): Voice {
     });
     const { overrides } = settings;
     const recognition = applySkipped(
-      await checkBackends(ordered('recognition', backends.recognition), context, {
-        limits,
-        budget,
-        overrides,
-      }),
+      await checkBackends(
+        ordered('recognition', backends.recognition, (item) => item.id),
+        context,
+        {
+          limits,
+          budget,
+          overrides,
+        },
+      ),
     );
     // Recognition is chosen first, and synthesis has to fit in what it leaves.
     const chosen =
       recognition.find((item) => item.backend === loaded.recognition?.backend) ??
       recognition.find(isUsable);
     const synthesis = applySkipped(
-      await checkBackends(ordered('synthesis', backends.synthesis), context, {
-        limits,
-        budget: deduct(budget, chosen?.verdict.estimate),
-        overrides,
-      }),
+      await checkBackends(
+        ordered('synthesis', backends.synthesis, (item) => item.id),
+        context,
+        {
+          limits,
+          budget: deduct(budget, chosen?.verdict.estimate),
+          overrides,
+        },
+      ),
     );
     store.update({ device, recognition, synthesis });
   }
@@ -312,38 +337,57 @@ export function createVoice(config: VoiceConfig = {}): Voice {
     return true;
   }
 
-  async function waitForSetup(signal: AbortSignal): Promise<void> {
+  async function waitForSetup(): Promise<void> {
     if (config.setup !== 'ask-once' || store.snapshot.settings.setupDone) return;
-    await new Promise<void>((resolve, reject) => {
-      const abort = (): void => {
-        finishSetup = null;
-        store.update({ settingsOpen: false });
-        reject(cancelled());
-      };
-      signal.addEventListener('abort', abort, { once: true });
-      finishSetup = () => {
-        finishSetup = null;
-        signal.removeEventListener('abort', abort);
-        resolve();
-      };
+    if (!setup) {
+      let finish: () => void = () => undefined;
+      let cancel: () => void = () => undefined;
+      const done = new Promise<void>((resolve, reject) => {
+        finish = resolve;
+        cancel = () => reject(cancelled());
+      });
+      done.catch(() => undefined);
+      setup = { done, finish, cancel };
+      evaluate().catch(() => undefined);
       store.update({ settingsOpen: true });
-    });
+    }
+    await setup.done;
   }
 
-  async function choose<T extends SpeechTask>(task: T, signal: AbortSignal): Promise<Loaded<T>> {
-    if (loaded[task]) return loaded[task] as Loaded<T>;
-    await evaluate();
-    await waitForSetup(signal);
+  function cancelSetup(): void {
+    if (!setup) return;
+    setup.cancel();
+    setup = null;
+    store.update({ settingsOpen: false });
+  }
+
+  /** With `only`, loads that backend or fails. Without, loads the first one that works. */
+  async function choose<T extends SpeechTask>(
+    task: T,
+    signal: AbortSignal,
+    only?: string,
+  ): Promise<Loaded<T>> {
+    const present = loaded[task];
+    if (present && (!only || present.backend.id === only)) return present as Loaded<T>;
+    if (present) unload(task);
+    if (only) {
+      // Asking for it by name gives it another chance.
+      for (const backend of skipped.keys()) if (backend.id === only) skipped.delete(backend);
+    }
     for (;;) {
       if (signal.aborted) throw cancelled();
       await evaluate();
       const candidates: Candidate[] = store.snapshot[task];
-      const candidate = candidates.find(isUsable);
+      const candidate = only
+        ? candidates.find((item) => item.backend.id === only && isTryable(item))
+        : candidates.find(isUsable);
       if (!candidate) {
-        throw new VoiceError('unavailable', `No ${task} backend can be used on this device`);
+        const which = only ? `The ${task} backend "${only}" cannot` : `No ${task} backend can`;
+        throw new VoiceError('unavailable', `${which} be used on this device`);
       }
       const backend = candidate.backend as Tasks[T]['backend'];
       if (!(await agreed(candidate, signal))) {
+        if (only) throw cancelled();
         skipped.set(backend, { code: 'declined' });
         continue;
       }
@@ -359,6 +403,10 @@ export function createVoice(config: VoiceConfig = {}): Voice {
         refresh({ progress: null });
         if (signal.aborted) throw cancelled();
         skipped.set(backend, { code: 'failed', message: messageOf(error) });
+        if (only) {
+          await evaluate();
+          throw error;
+        }
       }
     }
   }
@@ -380,9 +428,11 @@ export function createVoice(config: VoiceConfig = {}): Voice {
   }
 
   /** One at a time, so that questions never overlap and memory is counted in order. */
-  function ensure<T extends SpeechTask>(task: T): Promise<Loaded<T>> {
+  async function ensure<T extends SpeechTask>(task: T, only?: string): Promise<Loaded<T>> {
+    // The setup itself lets the user try backends, so those do not wait for it.
+    if (!only) await waitForSetup();
     const { signal } = loading;
-    const result = queue.then(() => choose(task, signal));
+    const result = queue.then(() => choose(task, signal, only));
     queue = result.catch(() => undefined);
     return result;
   }
@@ -399,10 +449,11 @@ export function createVoice(config: VoiceConfig = {}): Voice {
   async function withBackend<T extends SpeechTask, R>(
     task: T,
     signal: AbortSignal,
+    only: string | undefined,
     work: (loaded: Loaded<T>) => Promise<R>,
   ): Promise<R> {
     for (;;) {
-      const chosen = await raceAbort(ensure(task), signal);
+      const chosen = await raceAbort(ensure(task, only), signal);
       try {
         return await raceAbort(work(chosen), signal);
       } catch (error) {
@@ -411,8 +462,16 @@ export function createVoice(config: VoiceConfig = {}): Voice {
         skipped.set(chosen.backend, { code: 'failed', message: messageOf(error) });
         activity = null;
         if (loaded[task] === chosen) unload(task);
+        if (only) throw error;
       }
     }
+  }
+
+  /** After trying a backend, frees its memory unless it is the one that would be used anyway. */
+  function endTrial(task: SpeechTask): void {
+    const candidates: Candidate[] = store.snapshot[task];
+    if (loaded[task] && candidates.find(isUsable)?.backend !== loaded[task].backend) unload(task);
+    evaluate().catch(() => undefined);
   }
 
   function optionValues(chosen: Loaded<SpeechTask>): Record<string, OptionValue> {
@@ -437,9 +496,19 @@ export function createVoice(config: VoiceConfig = {}): Voice {
     return current;
   }
 
+  /** Like `begin()`, but leaves alone whatever is waiting for the setup to finish. */
+  function beginTrial(): AbortController {
+    if (setup && !held) {
+      held = current;
+      current = null;
+    }
+    return begin();
+  }
+
   function end(controller: AbortController): void {
     if (current !== controller) return;
-    current = null;
+    current = held;
+    held = null;
     activity = null;
     refresh({ partial: '' });
   }
@@ -454,15 +523,15 @@ export function createVoice(config: VoiceConfig = {}): Voice {
     save({ microphoneExplained: true });
   }
 
-  function listen(options: { untilStopped?: boolean } = {}): Listening {
-    const controller = begin();
+  function listen(options: { untilStopped?: boolean } = {}, only?: string): Listening {
+    const controller = only ? beginTrial() : begin();
     const { signal } = controller;
     let recognition: Recognition | null = null;
     let stopped = false;
 
     const run = async (): Promise<string> => {
       try {
-        return await withBackend('recognition', signal, async (chosen) => {
+        return await withBackend('recognition', signal, only, async (chosen) => {
           await explainMicrophone(signal);
           // Released before listening began, so there is nothing to hear.
           if (stopped) return '';
@@ -491,6 +560,7 @@ export function createVoice(config: VoiceConfig = {}): Voice {
         throw report(error);
       } finally {
         end(controller);
+        if (only) endTrial('recognition');
       }
     };
 
@@ -504,14 +574,18 @@ export function createVoice(config: VoiceConfig = {}): Voice {
         recognition?.stop();
       },
       cancel: () => {
+        if (only && current === controller) abortLoading();
         controller.abort();
         end(controller);
       },
     };
   }
 
-  async function speak(text: string | AsyncIterable<string>): Promise<void> {
-    const controller = begin();
+  async function speak(
+    text: string | AsyncIterable<string>,
+    controller = begin(),
+    only?: string,
+  ): Promise<void> {
     const { signal } = controller;
     const source = sentences(text, language);
     try {
@@ -523,7 +597,7 @@ export function createVoice(config: VoiceConfig = {}): Voice {
         const following = upcoming;
         // Its error surfaces when its turn comes.
         following.catch(() => undefined);
-        await withBackend('synthesis', signal, (chosen) => {
+        await withBackend('synthesis', signal, only, (chosen) => {
           activity = 'speaking';
           thinking = false;
           refresh();
@@ -546,19 +620,37 @@ export function createVoice(config: VoiceConfig = {}): Voice {
       // Closes the app's own stream too, when speaking was cut short.
       source.return(undefined).catch(() => undefined);
       end(controller);
+      if (only) endTrial('synthesis');
     }
   }
 
-  function abortAll(): void {
-    current?.abort();
-    current = null;
-    activity = null;
+  function trySpeaking(backendId: string, text: string): Speaking {
+    const controller = beginTrial();
+    const result = speak(text, controller, backendId);
+    result.catch(() => undefined);
+    return {
+      result,
+      cancel: () => {
+        if (current === controller) abortLoading();
+        controller.abort();
+        end(controller);
+      },
+    };
+  }
+
+  function abortLoading(): void {
     loading.abort();
     loading = new AbortController();
   }
 
   function stop(): void {
-    abortAll();
+    held?.abort();
+    held = null;
+    current?.abort();
+    current = null;
+    activity = null;
+    cancelSetup();
+    abortLoading();
     thinking = false;
     refresh({ progress: null, partial: '' });
   }
@@ -584,13 +676,26 @@ export function createVoice(config: VoiceConfig = {}): Voice {
     assertUnlocked(patch, locked);
     save(patch);
     if (!affectsChoice.some((name) => name in patch)) return;
-    // The best backend may be a different one now, so choose again on the next use. During the
-    // one-time setup nothing is chosen yet, and whatever waits for it should go on waiting.
-    if (!finishSetup) abortAll();
+    // The best backend may be a different one now, so choose again on the next use. Whatever waits
+    // for the one-time setup goes on waiting.
+    if (!setup || held) {
+      current?.abort();
+      current = held;
+      held = null;
+      activity = null;
+    }
+    abortLoading();
     skipped.clear();
     unload('recognition');
     unload('synthesis');
-    refresh({ error: null, progress: null, partial: '' });
+    refresh({
+      error: null,
+      progress: null,
+      partial: '',
+      // At once, so that a list on screen does not jump back while the backends are checked.
+      recognition: ordered('recognition', store.snapshot.recognition, (item) => item.backend.id),
+      synthesis: ordered('synthesis', store.snapshot.synthesis, (item) => item.backend.id),
+    });
     evaluate().catch(() => undefined);
   }
 
@@ -615,8 +720,10 @@ export function createVoice(config: VoiceConfig = {}): Voice {
         throw report(error);
       }
     },
-    listen,
-    speak,
+    listen: (options) => listen(options),
+    speak: (text) => speak(text),
+    tryListening: (backendId) => listen({}, backendId),
+    trySpeaking,
     setThinking(value) {
       thinking = value;
       refresh();
@@ -627,12 +734,21 @@ export function createVoice(config: VoiceConfig = {}): Voice {
     closeSettings() {
       store.update({ settingsOpen: false });
       // Leaving the one-time setup without finishing it cancels whatever was waiting.
-      if (finishSetup) stop();
+      if (setup) stop();
     },
     completeSetup() {
+      if (held) {
+        // Stop the trial, and let what was waiting go on.
+        current?.abort();
+        current = held;
+        held = null;
+        activity = null;
+        abortLoading();
+      }
       save({ setupDone: true });
       store.update({ settingsOpen: false });
-      finishSetup?.();
+      setup?.finish();
+      setup = null;
     },
     dispose() {
       stop();
@@ -641,6 +757,11 @@ export function createVoice(config: VoiceConfig = {}): Voice {
       unload('synthesis');
     },
   };
+}
+
+/** The user may try a backend despite its estimate, but not without a feature it needs. */
+function isTryable({ verdict }: Candidate): boolean {
+  return verdict.status === 'available' || isOverridable(verdict.reason);
 }
 
 function assertBackends(task: SpeechTask, backends: Backend[]): void {

@@ -281,3 +281,80 @@ test('prepares the next sentence while the current one plays', async () => {
   await speaking;
   expect(session.prepare).toHaveBeenCalledOnce();
 });
+
+test('tries a backend that is not the first choice, then goes back', async () => {
+  const [a, b] = [fakeRecognition('a'), fakeRecognition('b')];
+  const voice = createVoice({ recognition: [a, b], storage: null });
+  await voice.prepare();
+  const trial = voice.tryListening('b');
+  await state(voice, 'listening');
+  expect(voice.snapshot.active.recognition).toBe('b');
+  b.hear('test');
+  expect(await trial.result).toBe('test');
+  expect(voice.snapshot.active.recognition).toBeUndefined();
+  await voice.prepare();
+  expect(voice.snapshot.active.recognition).toBe('a');
+});
+
+test('a failed trial does not fall back', async () => {
+  const broken = fakeSynthesis('broken', { onLoad: () => Promise.reject(new Error('boom')) });
+  const other = fakeSynthesis('other');
+  const voice = createVoice({ synthesis: [broken, other], storage: null });
+  await expect(voice.trySpeaking('broken', 'Hi.').result).rejects.toMatchObject({
+    code: 'backend-failed',
+  });
+  expect(other.spoken).toEqual([]);
+  await vi.waitFor(() =>
+    expect(voice.snapshot.synthesis[0]?.verdict).toMatchObject({ reason: { message: 'boom' } }),
+  );
+  broken.load = other.load;
+  await voice.trySpeaking('broken', 'Hi.').result;
+  expect(other.spoken).toEqual(['Hi.']);
+});
+
+test('cancelling a trial stops its download', async () => {
+  const signals: AbortSignal[] = [];
+  const slow = fakeSynthesis('slow');
+  slow.load = ({ signal }) => {
+    signals.push(signal);
+    return new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error())));
+  };
+  const voice = createVoice({ synthesis: [slow], storage: null });
+  const trial = voice.trySpeaking('slow', 'Hi.');
+  await vi.waitFor(() => expect(signals).toHaveLength(1));
+  trial.cancel();
+  await expect(trial.result).rejects.toMatchObject({ code: 'cancelled' });
+  expect(signals[0]!.aborted).toBe(true);
+  expect(voice.snapshot.error).toBeNull();
+});
+
+test('backends can be tried during the one-time setup, without losing what waits for it', async () => {
+  const [a, b] = [fakeRecognition('a'), fakeRecognition('b')];
+  const voice = createVoice({ recognition: [a, b], setup: 'ask-once', storage: null });
+  const waiting = voice.listen();
+  await vi.waitFor(() => expect(voice.snapshot.settingsOpen).toBe(true));
+
+  const first = voice.tryListening('b');
+  await vi.waitFor(() => expect(b.listens).toBe(1));
+  b.hear('trial');
+  expect(await first.result).toBe('trial');
+
+  // Finishing the setup in the middle of a trial ends the trial.
+  const second = voice.tryListening('b');
+  await vi.waitFor(() => expect(b.listens).toBe(2));
+  voice.completeSetup();
+  await expect(second.result).rejects.toMatchObject({ code: 'cancelled' });
+  await vi.waitFor(() => expect(a.listens).toBe(1));
+  a.hear('real');
+  expect(await waiting.result).toBe('real');
+});
+
+test('reorders the list at once', async () => {
+  const voice = createVoice({
+    recognition: [fakeRecognition('a'), fakeRecognition('b')],
+    storage: null,
+  });
+  await voice.check();
+  voice.updateSettings({ order: { recognition: ['b', 'a'] } });
+  expect(voice.snapshot.recognition.map((item) => item.backend.id)).toEqual(['b', 'a']);
+});

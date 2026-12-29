@@ -43,6 +43,7 @@ function kokoroBackend(
     task: 'synthesis',
     name: model.name,
     dataLocation: { kind: 'on-device' },
+    usesWasmThreads: model.runtime === 'wasm',
     options: optionsFor(voices, first),
     check: (context) => checkModel(model, context),
     async load(context) {

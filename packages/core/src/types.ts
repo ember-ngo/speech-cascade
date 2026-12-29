@@ -146,6 +146,8 @@ interface BackendBase<Task extends SpeechTask, Session> {
   name: string;
   dataLocation: DataLocation;
   options: OptionSpec[];
+  /** True if WASM threads would speed it up. */
+  usesWasmThreads?: boolean;
   /** Must not download anything. Limits are applied by the core, not here. */
   check(context: CheckContext): Promise<Verdict>;
   /** Import heavy code here, so that it loads only once the backend is chosen. */

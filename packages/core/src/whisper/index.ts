@@ -26,6 +26,7 @@ function whisperBackend(model: CatalogModel): RecognitionBackend {
     task: 'recognition',
     name: model.name,
     dataLocation: { kind: 'on-device' },
+    usesWasmThreads: model.runtime === 'wasm',
     options: [],
     check: (context) => checkModel(model, context),
     async load(context) {
