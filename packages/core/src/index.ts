@@ -1,4 +1,5 @@
 export * from './catalog.js';
+export * from './conversation.js';
 export * from './device.js';
 export { VoiceError, type VoiceErrorCode } from './errors.js';
 export {
@@ -9,17 +10,13 @@ export {
   type MemoryBudget,
 } from './selection.js';
 export type { Subscribable } from './store.js';
+export type {
+  ListeningMode,
+  SettingName,
+  Settings,
+  SettingsPatch,
+  SettingsStorage,
+} from './settings.js';
+export { voiceStates, type VoiceState } from './states.js';
 export type * from './types.js';
-
-/** The states a voice reports. `idle` means that no backend has been loaded yet. */
-export const voiceStates: readonly [
-  'idle',
-  'downloading',
-  'ready',
-  'listening',
-  'thinking',
-  'speaking',
-  'error',
-] = ['idle', 'downloading', 'ready', 'listening', 'thinking', 'speaking', 'error'];
-
-export type VoiceState = (typeof voiceStates)[number];
+export * from './voice.js';
