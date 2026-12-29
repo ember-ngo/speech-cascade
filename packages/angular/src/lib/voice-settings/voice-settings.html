@@ -1,5 +1,96 @@
-<ul>
-  @for (item of states; track item) {
-    <li [attr.aria-current]="item === state() ? 'true' : null">{{ item }}</li>
+@if (snapshot(); as snapshot) {
+  @if (snapshot.error?.code === 'microphone-denied') {
+    <p class="box" role="alert">{{ texts.microphoneBlocked }}</p>
   }
-</ul>
+
+  @if (tasks().length > 0 && !isLocked('order')) {
+    <p class="hint">{{ texts.orderHint }}</p>
+  }
+  @for (task of tasks(); track task) {
+    <section>
+      <h3>{{ texts[task] }}</h3>
+      <sc-backend-list [voice]="voice()" [snapshot]="snapshot" [task]="task" />
+    </section>
+  }
+
+  @if (faster(); as faster) {
+    <section class="box">
+      <h3>{{ texts.fasterTitle }}</h3>
+      @if (faster === 'on') {
+        <button type="button" (click)="setFasterMode(false)">{{ texts.fasterDisable }}</button>
+      } @else {
+        <p>{{ faster === 'developer' ? texts.fasterDeveloper : texts.fasterBody }}</p>
+        @if (fasterModeHelpUrl(); as url) {
+          <p>
+            <a [href]="url" target="_blank" rel="noopener">{{ texts.learnMore }}</a>
+          </p>
+        }
+        @if (faster === 'offer') {
+          <button type="button" (click)="setFasterMode(true)">{{ texts.fasterEnable }}</button>
+        }
+      }
+    </section>
+  }
+
+  @if (modes().length > 0) {
+    <fieldset>
+      <legend>{{ texts.listening }}</legend>
+      @for (mode of modes(); track mode.id) {
+        <label class="line">
+          <input
+            type="radio"
+            name="sc-listening-mode"
+            [checked]="snapshot.listeningMode === mode.id"
+            (change)="setMode(mode.id)"
+          />
+          {{ mode.label }}
+        </label>
+      }
+    </fieldset>
+  }
+
+  @if (!isLocked('maxDownloadMB') || !isLocked('gpuMemoryMB')) {
+    <details>
+      <summary>{{ texts.advanced }}</summary>
+      @if (!isLocked('maxDownloadMB')) {
+        <label class="field">
+          {{ texts.maxDownload }}
+          <input
+            #download
+            type="number"
+            min="1"
+            [value]="snapshot.settings.maxDownloadMB ?? ''"
+            (change)="setMaxDownload(download.valueAsNumber)"
+          />
+        </label>
+      }
+      @if (!isLocked('gpuMemoryMB')) {
+        <label class="field">
+          {{ texts.gpuMemory }}
+          <select #gpu (change)="chooseGpu(gpu.value)">
+            <option value="" [selected]="gpuChoice() === ''">{{ texts.gpuAutomatic }}</option>
+            @for (preset of texts.gpuPresets; track preset.megabytes) {
+              <option [value]="preset.megabytes" [selected]="gpuChoice() === '' + preset.megabytes">
+                {{ preset.label }}
+              </option>
+            }
+            <option value="exact" [selected]="gpuChoice() === 'exact'">{{ texts.gpuExact }}</option>
+          </select>
+        </label>
+        @if (gpuChoice() === 'exact') {
+          <label class="field">
+            {{ texts.gpuExactAmount }}
+            <input
+              #amount
+              type="number"
+              min="1"
+              [value]="snapshot.settings.gpuMemoryMB ?? ''"
+              (change)="setGpu(amount.valueAsNumber)"
+            />
+          </label>
+        }
+        <p class="hint">{{ texts.gpuMemoryHint }}</p>
+      }
+    </details>
+  }
+}

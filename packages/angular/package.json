@@ -34,6 +34,7 @@
     "lint": "ng lint"
   },
   "peerDependencies": {
+    "@angular/cdk": "^21.0.0 || ^22.0.0",
     "@angular/common": "^21.0.0 || ^22.0.0",
     "@angular/core": "^21.0.0 || ^22.0.0"
   },
@@ -44,6 +45,7 @@
   "devDependencies": {
     "@angular-eslint/builder": "21.4.0",
     "@angular/build": "^21.2.34",
+    "@angular/cdk": "^21.2.14",
     "@angular/cli": "^21.2.34",
     "@angular/common": "^21.2.0",
     "@angular/compiler": "^21.2.0",

@@ -111,6 +111,8 @@ export interface Voice extends Subscribable<VoiceSnapshot> {
   readonly language: string;
   readonly allowedListeningModes: readonly ListeningMode[];
   readonly lockedSettings: readonly SettingName[];
+  /** True with `setup: 'ask-once'`. `settings.setupDone` says whether it has happened. */
+  readonly needsSetup: boolean;
   /** Checks every backend and updates the snapshot. Downloads nothing and asks nothing. */
   check(): Promise<void>;
   /** Picks and loads the backends ahead of their first use. */
@@ -707,6 +709,7 @@ export function createVoice(config: VoiceConfig = {}): Voice {
     language,
     allowedListeningModes: allowedModes,
     lockedSettings: locked,
+    needsSetup: config.setup === 'ask-once',
     check: evaluate,
     async prepare(tasks) {
       assertAlive();

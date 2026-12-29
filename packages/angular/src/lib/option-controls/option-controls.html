@@ -1,0 +1,44 @@
+@for (spec of specs(); track spec.id) {
+  @switch (spec.type) {
+    @case ('choice') {
+      <label>
+        <span>{{ spec.label }}</span>
+        <select #select (change)="set(spec.id, select.value)">
+          @for (choice of spec.choices; track choice.value) {
+            <option [value]="choice.value" [selected]="choice.value === valueOf(spec)">
+              {{ choice.label }}
+            </option>
+          }
+        </select>
+      </label>
+    }
+    @case ('range') {
+      <label>
+        <span>{{ spec.label }}</span>
+        <span class="range">
+          <input
+            #range
+            type="range"
+            [min]="spec.min"
+            [max]="spec.max"
+            [step]="spec.step"
+            [value]="valueOf(spec)"
+            (change)="set(spec.id, range.valueAsNumber)"
+          />
+          <span class="value" aria-hidden="true">{{ valueOf(spec) }}</span>
+        </span>
+      </label>
+    }
+    @case ('toggle') {
+      <label>
+        <span>{{ spec.label }}</span>
+        <input
+          #toggle
+          type="checkbox"
+          [checked]="valueOf(spec)"
+          (change)="set(spec.id, toggle.checked)"
+        />
+      </label>
+    }
+  }
+}

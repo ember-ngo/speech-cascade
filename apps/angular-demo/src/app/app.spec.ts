@@ -2,13 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 
 describe('App', () => {
-  it('lists the backends with the reason each is unavailable', async () => {
+  it('starts idle, and offers to talk', async () => {
     const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
-    // jsdom has no speech support, so every backend is unavailable.
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(page.textContent).toMatch(/Browser, on this device:\s+unavailable \(not-supported\)/);
-    });
+    expect(page.querySelector('[role=status]')?.textContent).toContain('idle');
+    expect(page.querySelector('button')?.textContent).toBe('Talk');
   });
 });

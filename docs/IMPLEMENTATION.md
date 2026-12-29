@@ -4,7 +4,7 @@ What is built and what comes next. The design and the reasons behind it are in [
 
 Tick an item when it is merged with tests. The order of the steps is a proposal, so change it as you learn more.
 
-**Next up:** step 6, the Angular setup and settings panel.
+**Next up:** step 7, the rest of version one. It needs a decision on the first cloud provider.
 
 ## 1. Workspace setup
 
@@ -14,8 +14,6 @@ Tick an item when it is merged with tests. The order of the steps is a proposal,
 - [x] Angular demo app that uses the built libraries
 - [x] Package checks with publint and Are the Types Wrong
 - [x] Changesets, with CI and release workflows written
-
-`sc-voice-settings` is still a placeholder. Step 6 replaces it.
 
 ## 2. Core contracts
 
@@ -58,16 +56,17 @@ This comes before the on-device models because it needs no downloads.
 
 ## 6. Angular setup and settings panel
 
-- [ ] Backend list with reasons, size, speed and where the voice goes
-- [ ] Reordering by dragging and by keyboard
-- [ ] Controls generated from each backend's options
-- [ ] "Try it" button
-- [ ] Help with turning a blocked microphone back on
-- [ ] Advanced section for available GPU memory
-- [ ] Saved choices, one-time setup and `openSettings()` in the panel (the core already supports them)
-- [ ] "This can run faster" notice
-- [ ] Translatable text
-- [ ] Keyboard and screen reader check of the whole panel
+- [x] Backend list with reasons, size, speed and where the voice goes
+- [x] Reordering by dragging and by keyboard
+- [x] Controls generated from each backend's options
+- [x] "Try it" button
+- [x] Help with turning a blocked microphone back on
+- [x] Advanced section for available GPU memory
+- [x] Saved choices, one-time setup and `openSettings()` in the panel (the core already supports them)
+- [x] "This can run faster" notice
+- [x] Translatable text
+- [x] Keyboard use and an automated accessibility scan, in light and dark
+- [ ] Try the panel with a real screen reader and on a phone
 
 ## 7. Rest of version one
 

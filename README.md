@@ -2,7 +2,7 @@
 
 Speech recognition and speech synthesis for any website, using the best option the device can run. The design is in [docs/HLD.md](docs/HLD.md), and progress is tracked in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md).
 
-Voice conversations work, with Whisper and Kokoro on the device or with the browser's own speech features. The settings panel is not written yet.
+Voice conversations work, with Whisper and Kokoro on the device or with the browser's own speech features. The Angular library adds a settings panel. Nothing is published to npm yet.
 
 | Path                | Package                   | Purpose                                   |
 | ------------------- | ------------------------- | ----------------------------------------- |

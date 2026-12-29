@@ -1,0 +1,114 @@
+<ol cdkDropList [cdkDropListDisabled]="!canReorder()" (cdkDropListDropped)="drop($event)">
+  @for (item of candidates(); track item.backend.id; let i = $index) {
+    <li cdkDrag cdkDragLockAxis="y" [class.unusable]="!isUsable(item)">
+      <div class="row">
+        @if (canReorder()) {
+          <span class="handle" cdkDragHandle aria-hidden="true">⠿</span>
+        }
+        <div class="about">
+          <p>
+            <strong>{{ item.backend.name }}</strong>
+            @if (isActive(item)) {
+              <span class="badge">{{ texts.inUse }}</span>
+            }
+          </p>
+          <p class="hint">
+            {{ texts.location(item.backend.dataLocation) }}
+            @if (policy(item); as url) {
+              <a [href]="url" target="_blank" rel="noopener">{{ texts.privacyPolicy }}</a>
+            }
+          </p>
+          @if (item.verdict.estimate; as estimate) {
+            <p class="hint">
+              {{ texts.estimate(estimate) }}
+              @if (!item.verdict.needsDownload) {
+                · {{ texts.downloaded }}
+              }
+            </p>
+          }
+          @if (item.verdict.status === 'unavailable') {
+            <p class="reason">{{ texts.reason(item.verdict.reason) }}</p>
+          }
+        </div>
+        <div class="buttons">
+          @if (canReorder()) {
+            <button
+              type="button"
+              data-move="up"
+              [disabled]="i === 0"
+              [attr.aria-label]="texts.moveUp(item.backend.name)"
+              (click)="step(i, i - 1, 'up')"
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              data-move="down"
+              [disabled]="$last"
+              [attr.aria-label]="texts.moveDown(item.backend.name)"
+              (click)="step(i, i + 1, 'down')"
+            >
+              ↓
+            </button>
+          }
+          @if (trial()?.id === item.backend.id) {
+            <button type="button" (click)="trial()?.cancel()">{{ texts.cancel }}</button>
+          } @else if (canTry(item)) {
+            <button
+              type="button"
+              [attr.aria-label]="texts.tryIt(item.backend.name)"
+              (click)="try(item)"
+            >
+              {{ texts.tryItShort }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div role="status">
+        @if (trial()?.id === item.backend.id) {
+          @switch (snapshot().state) {
+            @case ('listening') {
+              {{ texts.trySpeakNow }} {{ snapshot().partial }}
+            }
+            @case ('speaking') {}
+            @case ('thinking') {
+              {{ texts.working }}
+            }
+            @default {
+              {{ texts.loading }}
+            }
+          }
+        } @else if (outcome()?.id === item.backend.id) {
+          {{ outcome()?.text }}
+        }
+      </div>
+      @if (trial()?.id === item.backend.id && snapshot().progress; as progress) {
+        <!-- Without a value, the bar shows that the total is unknown. -->
+        <progress [attr.value]="progress.fraction" [attr.aria-label]="texts.loading"></progress>
+      }
+
+      @if (canOverride(item)) {
+        <label class="override">
+          <input
+            #use
+            type="checkbox"
+            [checked]="item.overridden"
+            (change)="override(item, use.checked)"
+          />
+          {{ texts.useAnyway }}
+        </label>
+      }
+      @if (isUsable(item) && optionsOf(item).length > 0 && !isLocked('options')) {
+        <details>
+          <summary>{{ texts.options }}</summary>
+          <sc-option-controls
+            [specs]="optionsOf(item)"
+            [values]="snapshot().settings.options[item.backend.id] ?? {}"
+            (changed)="setOption(item, $event.id, $event.value)"
+          />
+        </details>
+      }
+    </li>
+  }
+</ol>

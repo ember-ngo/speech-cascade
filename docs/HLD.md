@@ -214,9 +214,11 @@ The React and Angular components show the same panel:
 
 “Try it” on a model that is not downloaded yet asks for the download first. Choices are saved in the browser, and `openSettings()` reopens the panel at any time. Everything works by keyboard and screen reader, including reordering.
 
+In Angular, one component (`sc-voice-dialog`) shows the panel and every question the core asks. It is plain HTML that takes the app's font and colors, with CSS variables for the rest. Angular CDK provides the dragging, and is the only extra dependency.
+
 ### “This can run faster” notice
 
-The panel shows a small notice when speech is running on single-threaded WASM and the browser supports threads. It does not appear when WebGPU or another backend is in use, because threads would not help.
+The panel shows a small notice when speech is running on single-threaded WASM and the browser supports threads. It also appears when a backend was ruled out as too slow and threads would help it. It does not appear when WebGPU or another backend is in use, because threads would not help.
 
 The notice opens an advanced box that says:
 

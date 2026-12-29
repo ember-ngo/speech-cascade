@@ -1,59 +1,17 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-/** Test browsers have no speech engine, so this replaces the engine and keeps the rest real. */
-async function fakeSpeech(page: Page): Promise<void> {
-  // Use the stand-in first, and keep the real models from downloading.
-  await page.route(/huggingface\.co|jsdelivr\.net/, (route) => route.abort());
-  await page.addInitScript(() => {
-    const settings = { order: { recognition: ['browser-default'] } };
-    localStorage['speech-cascade'] ??= JSON.stringify(settings);
-    class Recognition {
-      onresult?: (event: object) => void;
-      onend?: () => void;
-      start(): void {
-        Object.assign(window, {
-          hear: (transcript: string) => {
-            this.onresult?.({ results: [[{ transcript }]] });
-            this.onend?.();
-          },
-        });
-      }
-      stop(): void {
-        this.onend?.();
-      }
-      abort(): void {
-        this.onend?.();
-      }
-    }
-    const voice = { voiceURI: 'v', name: 'Test', lang: 'en-US', localService: true, default: true };
-    class Utterance {
-      onend?: () => void;
-      constructor(readonly text: string) {}
-    }
-    const synthesis = {
-      getVoices: () => [voice],
-      speak: (utterance: Utterance) =>
-        Object.assign(window, { finishSpeaking: () => utterance.onend?.() }),
-      cancel: () => undefined,
-    };
-    const define = (name: string, value: unknown) =>
-      Object.defineProperty(window, name, { value, configurable: true });
-    define('SpeechRecognition', Recognition);
-    define('SpeechSynthesisUtterance', Utterance);
-    define('speechSynthesis', synthesis);
-  });
-}
+import { fakeSpeech } from './fake-speech';
 
 test('asks for consent, hears the user, replies aloud and listens again', async ({ page }) => {
   await fakeSpeech(page);
   await page.goto('/');
   const status = page.getByRole('status');
-  const question = page.getByRole('region', { name: 'Question' });
+  const question = page.getByRole('dialog');
 
   await page.getByRole('button', { name: 'Talk', exact: true }).click();
   await expect(question).toContainText('may send what you say');
   await question.getByRole('button', { name: 'Yes' }).click();
-  await expect(question).toContainText('needs your microphone');
+  await expect(question).toContainText('needed to hear you');
   await question.getByRole('button', { name: 'Yes' }).click();
   await expect(status).toContainText('listening');
 
@@ -75,7 +33,8 @@ test('explains why voice is unavailable after the user says no', async ({ page }
   await page.getByRole('button', { name: 'Talk', exact: true }).click();
   await page.getByRole('button', { name: 'No', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('No recognition backend can be used');
-  await expect(page.getByText('unavailable (declined)')).toBeVisible();
+  await page.getByRole('button', { name: 'Voice settings' }).click();
+  await expect(page.getByText('You chose not to use it.')).toBeVisible();
 });
 
 test('reports a security policy that blocks the speech worker, instead of hanging', async ({
@@ -95,5 +54,7 @@ test('reports a security policy that blocks the speech worker, instead of hangin
   await page.goto('/');
   await page.getByRole('button', { name: 'Talk', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('No recognition backend can be used');
-  await expect(page.getByText(/Whisper base \(WASM\):\s+unavailable \(failed\)/)).toBeVisible();
+  await page.getByRole('button', { name: 'Voice settings' }).click();
+  const whisper = page.getByRole('listitem').filter({ hasText: 'Whisper base (WASM)' });
+  await expect(whisper).toContainText('It did not work on this device.');
 });

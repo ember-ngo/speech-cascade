@@ -22,7 +22,7 @@ async function startTalking(page: Page, runtime: string): Promise<void> {
     test.skip(!usable, 'This machine has no suitable GPU');
   }
   // Agree to each large download as its question appears.
-  await page.addLocatorHandler(page.getByRole('region', { name: 'Question' }), (question) =>
+  await page.addLocatorHandler(page.getByRole('dialog'), (question) =>
     question.getByRole('button', { name: 'Yes' }).click(),
   );
   await page.getByRole('button', { name: 'Talk', exact: true }).click();

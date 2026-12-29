@@ -1,0 +1,21 @@
+<dialog #dialog [attr.aria-label]="label()" (cancel)="cancel($event)">
+  @if (question(); as question) {
+    <sc-voice-question [question]="question" />
+  }
+  @if (settingsOpen()) {
+    <!-- Only hidden during a question, so that trying a backend goes on behind it. -->
+    <div class="settings" [hidden]="question()">
+      <h2>{{ texts.title }}</h2>
+      <sc-voice-settings
+        [voice]="voice()"
+        [fasterMode]="fasterMode()"
+        [fasterModeHelpUrl]="fasterModeHelpUrl()"
+      />
+      <div class="actions">
+        <button type="button" class="primary" (click)="finish()">
+          {{ inSetup() ? texts.done : texts.close }}
+        </button>
+      </div>
+    </div>
+  }
+</dialog>
