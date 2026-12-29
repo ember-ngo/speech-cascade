@@ -8,6 +8,7 @@ import {
   browserOnDeviceRecognition,
   browserRemoteVoices,
 } from '@speech-cascade/core/browser';
+import { kokoroBackends } from '@speech-cascade/core/kokoro';
 import { whisperBackends } from '@speech-cascade/core/whisper';
 
 @Component({
@@ -20,7 +21,13 @@ export class App {
   private readonly voice = createVoice({
     // The browser's default recognition may send the voice to a server, so it comes last.
     recognition: [browserOnDeviceRecognition(), ...whisperBackends(), browserDefaultRecognition()],
-    synthesis: [browserLocalVoices(), browserRemoteVoices()],
+    synthesis: [
+      browserLocalVoices(),
+      // This package contains GPL-3.0 code. Read the license note in the core's README before you
+      // copy this line into your own app.
+      ...kokoroBackends({ phonemizer: () => import('phonemizer') }),
+      browserRemoteVoices(),
+    ],
   });
   private readonly conversation = createConversation(this.voice, {
     respond: (text) => `You said: ${text}`,

@@ -23,6 +23,7 @@
   "exports": {
     ".": "./dist/index.js",
     "./browser": "./dist/browser.js",
+    "./kokoro": "./dist/kokoro.js",
     "./whisper": "./dist/whisper.js",
     "./package.json": "./package.json"
   },

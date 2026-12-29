@@ -302,10 +302,8 @@ export function createVoice(config: VoiceConfig = {}): Voice {
       if (!(await ask({ kind: 'off-device', backend }, signal))) return false;
       save({ consents: [...store.snapshot.settings.consents, backend.id] });
     }
-    // An overridden verdict is unavailable, and does not say whether the model is downloaded.
-    const needsDownload = verdict.status === 'unavailable' || verdict.needsDownload;
     const downloadMB = verdict.estimate?.downloadMB;
-    if (needsDownload && (downloadMB ?? Infinity) > (config.limits?.askAboveMB ?? 100)) {
+    if (verdict.needsDownload && (downloadMB ?? Infinity) > (config.limits?.askAboveMB ?? 100)) {
       return ask(
         { kind: 'download', backend, ...(downloadMB === undefined ? {} : { downloadMB }) },
         signal,
@@ -352,7 +350,7 @@ export function createVoice(config: VoiceConfig = {}): Voice {
       try {
         const session = await load(backend, signal);
         const { verdict } = candidate;
-        const options = (verdict.status === 'available' && verdict.options) || backend.options;
+        const options = verdict.options ?? backend.options;
         const result = { backend, session, options } as Loaded<T>;
         Object.assign(loaded, { [task]: result });
         refresh({ progress: null, active: { ...store.snapshot.active, [task]: backend.id } });
@@ -517,18 +515,27 @@ export function createVoice(config: VoiceConfig = {}): Voice {
     const { signal } = controller;
     const source = sentences(text, language);
     try {
+      let upcoming = source.next();
       for (;;) {
-        const next = await raceAbort(source.next(), signal);
+        const next = await raceAbort(upcoming, signal);
         if (next.done) return;
+        upcoming = source.next();
+        const following = upcoming;
+        // Its error surfaces when its turn comes.
+        following.catch(() => undefined);
         await withBackend('synthesis', signal, (chosen) => {
           activity = 'speaking';
           thinking = false;
           refresh();
-          return chosen.session.speak(next.value, {
-            language,
-            options: optionValues(chosen),
-            signal,
-          });
+          const request = { language, options: optionValues(chosen), signal };
+          const spoken = chosen.session.speak(next.value, request);
+          following.then(
+            ({ done, value }) => {
+              if (!done && !signal.aborted) chosen.session.prepare?.(value, request);
+            },
+            () => undefined,
+          );
+          return spoken;
         });
       }
     } catch (error) {

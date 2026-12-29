@@ -14,7 +14,7 @@ export default defineConfig({
     {
       // Downloads the real models and plays a recording as the microphone. See `pnpm e2e:models`.
       name: 'models',
-      testMatch: 'whisper.spec.ts',
+      testMatch: 'models.spec.ts',
       timeout: 120_000,
       fullyParallel: true,
       use: {

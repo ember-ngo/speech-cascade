@@ -2,7 +2,7 @@
 
 Speech recognition and speech synthesis for any website, using the best option the device can run. The design is in [docs/HLD.md](docs/HLD.md), and progress is tracked in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md).
 
-Voice conversations work, with speech recognized by Whisper on the device or by the browser. On-device synthesis and the settings panel are not written yet.
+Voice conversations work, with Whisper and Kokoro on the device or with the browser's own speech features. The settings panel is not written yet.
 
 | Path                | Package                   | Purpose                                   |
 | ------------------- | ------------------------- | ----------------------------------------- |
@@ -19,7 +19,7 @@ pnpm install
 pnpm demo:angular    # build the libraries, then serve the demo on http://localhost:4200
 pnpm build           # build everything, in dependency order
 pnpm test
-pnpm e2e:models      # real models and recorded speech; downloads about 260 MB
+pnpm e2e:models      # real models and recorded speech; downloads about 370 MB
 pnpm e2e             # browser tests; first run: pnpm --filter angular-demo exec playwright install chromium-headless-shell
 pnpm lint
 pnpm typecheck
@@ -34,6 +34,10 @@ Generate a component from `packages/angular`, then export it from `src/public-ap
 ```bash
 pnpm ng generate component my-component
 ```
+
+### Licenses
+
+The libraries are MIT. Using the Kokoro voices requires the app to install `phonemizer`, which contains GPL-3.0 code. The demo does so, and a copy of the demo is therefore subject to the GPL. See [the core's README](packages/core/README.md#on-device-synthesis) before you use Kokoro in your own app.
 
 ### Versions
 

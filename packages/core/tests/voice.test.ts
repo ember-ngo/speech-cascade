@@ -243,3 +243,41 @@ test('rejects a configuration that cannot work', () => {
     createVoice({ listening: { allowed: ['push-to-talk'], default: 'pause-while-speaking' } }),
   ).toThrow('allowed mode');
 });
+
+test('a backend used despite its estimate asks about the download only when one is needed', async () => {
+  const slow = (needsDownload: boolean) => {
+    const estimate = {
+      downloadMB: 500,
+      memoryMB: 1,
+      memoryPool: 'system' as const,
+      realTimeFactor: 2,
+      source: 'estimated' as const,
+    };
+    const verdict = { status: 'available' as const, needsDownload, estimate };
+    const saved = JSON.stringify({ overrides: ['slow'] });
+    return createVoice({
+      recognition: [fakeRecognition('slow', { verdict })],
+      storage: memoryStorage({ 'speech-cascade': saved }),
+    });
+  };
+  await slow(false).prepare();
+  const voice = slow(true);
+  const ready = voice.prepare();
+  (await question(voice, 'download')).answer(true);
+  await ready;
+});
+
+test('prepares the next sentence while the current one plays', async () => {
+  const speaker = fakeSynthesis('speaker', { manual: true });
+  const session = await speaker.load({} as never);
+  session.prepare = vi.fn();
+  const voice = createVoice({ synthesis: [speaker], storage: null });
+  const speaking = voice.speak('One. Two.');
+  await vi.waitFor(() => expect(session.prepare).toHaveBeenCalledOnce());
+  expect(speaker.spoken).toEqual(['One.']);
+  speaker.finish();
+  await vi.waitFor(() => expect(speaker.spoken).toHaveLength(2));
+  speaker.finish();
+  await speaking;
+  expect(session.prepare).toHaveBeenCalledOnce();
+});

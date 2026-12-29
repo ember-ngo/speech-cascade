@@ -1,5 +1,11 @@
 import { VoiceError, cancelled } from '../errors.js';
-import type { FromWorker, LoadMessage, ToWorker } from './messages.js';
+import type {
+  FromWorker,
+  LoadMessage,
+  RunMessage,
+  SynthesizeMessage,
+  ToWorker,
+} from './messages.js';
 import workerCode from './worker.ts?worker-text';
 
 /** A blocked worker reports nothing in some browsers, so do not wait for it forever. */
@@ -9,6 +15,8 @@ const prepareMs = 120_000;
 
 export interface Engine {
   transcribe(audio: Float32Array, language: string): Promise<string>;
+  /** Returns mono audio at 24 kHz. */
+  synthesize(request: Omit<SynthesizeMessage, 'type' | 'id'>): Promise<Float32Array>;
   dispose(): void;
 }
 
@@ -23,7 +31,10 @@ export function startEngine(
     let timer: ReturnType<typeof setTimeout> | undefined;
     let nextId = 0;
     let dead: Error | undefined;
-    const waiting = new Map<number, { resolve(text: string): void; reject(error: Error): void }>();
+    const waiting = new Map<
+      number,
+      { resolve(value: unknown): void; reject(error: Error): void }
+    >();
 
     const expect = (ms: number, message: string): void => {
       clearTimeout(timer);
@@ -52,6 +63,15 @@ export function startEngine(
     const send = (message: ToWorker, transfer: Transferable[] = []): void =>
       worker.postMessage(message, transfer);
 
+    const run = <T>(build: (id: number) => RunMessage, transfer?: Transferable[]): Promise<T> => {
+      if (dead) return Promise.reject(dead);
+      const id = nextId++;
+      return new Promise<T>((resolve, reject) => {
+        waiting.set(id, { resolve: resolve as (value: unknown) => void, reject });
+        send(build(id), transfer);
+      });
+    };
+
     if (signal.aborted) return abort();
     signal.addEventListener('abort', abort);
     document.addEventListener('securitypolicyviolation', blocked);
@@ -77,18 +97,16 @@ export function startEngine(
         case 'loaded':
           settle();
           return resolve({
-            transcribe(audio, language) {
-              if (dead) return Promise.reject(dead);
-              const id = nextId++;
-              return new Promise((resolve, reject) => {
-                waiting.set(id, { resolve, reject });
-                send({ type: 'transcribe', id, audio, language }, [audio.buffer as ArrayBuffer]);
-              });
-            },
+            transcribe: (audio, language) =>
+              run(
+                (id) => ({ type: 'transcribe', id, audio, language }),
+                [audio.buffer as ArrayBuffer],
+              ),
+            synthesize: (request) => run((id) => ({ type: 'synthesize', id, ...request })),
             dispose: () => die(cancelled()),
           });
-        case 'text':
-          waiting.get(data.id)?.resolve(data.text);
+        case 'result':
+          waiting.get(data.id)?.resolve(data.value);
           waiting.delete(data.id);
           return;
         case 'error': {

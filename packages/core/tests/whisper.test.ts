@@ -6,8 +6,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { SpeechDetector } from '../src/audio/speech-detector.js';
 import { parseCatalog, type CatalogFile, type DeviceInfo } from '../src/index.js';
-import { engineFiles } from '../src/whisper/engine-files.js';
-import { areCached, getFiles } from '../src/whisper/files.js';
+import { engineFiles } from '../src/engine/engine-files.js';
+import { areCached, getFiles } from '../src/engine/files.js';
 import { cleanTranscript, defaultCatalog, whisperBackends } from '../src/whisper/index.js';
 
 const device: DeviceInfo = {

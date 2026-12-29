@@ -23,6 +23,16 @@ export interface CatalogModel {
   threadedRealTimeFactor?: number;
   /** An SPDX identifier, such as `MIT`. */
   license: string;
+  /** Synthesis only. */
+  voices?: CatalogVoice[];
+}
+
+export interface CatalogVoice {
+  id: string;
+  name: string;
+  /** With its region, such as `en-GB`. */
+  language: string;
+  file: CatalogFile;
 }
 
 export interface Catalog {
@@ -92,6 +102,23 @@ function parseModel(input: unknown, path: string): CatalogModel {
       ? {}
       : { threadedRealTimeFactor: positive(threaded, `${path}.threadedRealTimeFactor`) }),
     license: text(model['license'], `${path}.license`),
+    ...(model['voices'] === undefined
+      ? {}
+      : {
+          voices: nonEmpty(model['voices'], `${path}.voices`).map((item, i) =>
+            parseVoice(item, `${path}.voices[${i}]`),
+          ),
+        }),
+  };
+}
+
+function parseVoice(input: unknown, path: string): CatalogVoice {
+  const voice = object(input, path);
+  return {
+    id: text(voice['id'], `${path}.id`),
+    name: text(voice['name'], `${path}.name`),
+    language: text(voice['language'], `${path}.language`),
+    file: parseFile(voice['file'], `${path}.file`),
   };
 }
 

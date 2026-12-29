@@ -9,6 +9,7 @@ export default defineConfig({
     index: 'src/index.ts',
     browser: 'src/browser/index.ts',
     whisper: 'src/whisper/index.ts',
+    kokoro: 'src/kokoro/index.ts',
   },
   platform: 'browser',
   target: 'es2022',

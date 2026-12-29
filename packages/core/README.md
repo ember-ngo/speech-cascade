@@ -51,4 +51,35 @@ worker-src blob:;
 connect-src 'self' https://huggingface.co https://*.hf.co https://cdn.jsdelivr.net;
 ```
 
-On-device synthesis is not available yet.
+## On-device synthesis
+
+Kokoro speaks English with eight American and British voices. It is a download of about 110 MB.
+
+> **License: read this before you use Kokoro.** It needs a phonemizer, which turns words into sounds. The usual one is the npm package [`phonemizer`](https://www.npmjs.com/package/phonemizer). Its `package.json` says Apache-2.0, but it contains a compiled copy of [eSpeak NG](https://github.com/espeak-ng/espeak-ng), which is licensed under **GPL-3.0**. License checkers that read only `package.json` will miss this.
+>
+> Speech Cascade is MIT, and neither includes nor installs `phonemizer`. You add it yourself, so whether its license suits your app is your decision:
+>
+> - **Your app is GPL-3.0 compatible, or you do not distribute it:** install it as shown below.
+> - **Your app is closed source, or under a license that conflicts with the GPL:** delivering `phonemizer` to your visitors' browsers is likely to count as distributing it. Get legal advice first, or use one of the alternatives.
+>
+> The alternatives are `browserLocalVoices()`, which needs none of this, or your own phonemizer: any object with a `phonemize(text, language)` method that returns IPA in eSpeak's style.
+
+```bash
+npm install phonemizer
+```
+
+```ts
+import { kokoroBackends } from '@speech-cascade/core/kokoro';
+
+const voice = createVoice({
+  synthesis: [browserLocalVoices(), ...kokoroBackends({ phonemizer: () => import('phonemizer') })],
+});
+```
+
+**Speed:** Kokoro runs on WASM, and most pages get only one thread. It is then slower than real time, so by default it is listed as `too-slow` and not used. To use it anyway, do one of these:
+
+- Send the headers `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, which turn threads on. They can block embedded content such as videos.
+- Raise the limit with `limits: { maxRealTimeFactor: 2 }`, and accept pauses between sentences.
+- Let the user override the estimate, through `overrides` in the settings.
+
+There is no WebGPU version, because it produced broken audio on the GPU we tested.

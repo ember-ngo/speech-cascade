@@ -1,11 +1,10 @@
-import { estimateModel, type Catalog, type CatalogModel } from '../catalog.js';
-import type { ListenRequest, Recognition, RecognitionBackend, Verdict } from '../types.js';
+import type { Catalog, CatalogModel } from '../catalog.js';
 import { openMicrophone, to16kHz } from '../audio/microphone.js';
 import { SpeechDetector } from '../audio/speech-detector.js';
-import { defaultCatalog } from './default-catalog.js';
-import { engineFiles } from './engine-files.js';
-import type { Engine } from './engine.js';
-import { areCached } from './files.js';
+import { defaultCatalog } from '../engine/default-catalog.js';
+import type { Engine } from '../engine/engine.js';
+import { baseLanguage, checkModel, loadModel } from '../engine/model-backend.js';
+import type { ListenRequest, Recognition, RecognitionBackend } from '../types.js';
 
 export { defaultCatalog };
 
@@ -22,50 +21,16 @@ export function whisperBackends(catalog: Catalog = defaultCatalog): RecognitionB
 }
 
 function whisperBackend(model: CatalogModel): RecognitionBackend {
-  const engine = engineFiles[model.runtime];
-  const files = [...model.files, engine.mjs, engine.wasm];
-  const needsF16 = model.files.some(({ url }) => /f16\.onnx$/.test(new URL(url).pathname));
   return {
     id: model.id,
     task: 'recognition',
     name: model.name,
     dataLocation: { kind: 'on-device' },
     options: [],
-    async check({ language, device }): Promise<Verdict> {
-      const supported =
-        model.runtime === 'wasm'
-          ? device.wasm
-          : device.webgpu !== null && (device.webgpu.shaderF16 || !needsF16);
-      if (!supported) {
-        return {
-          status: 'unavailable',
-          reason: { code: 'not-supported', feature: model.runtime },
-        };
-      }
-      if (!model.languages.includes(baseLanguage(language))) {
-        return { status: 'unavailable', reason: { code: 'language-not-supported', language } };
-      }
-      return {
-        status: 'available',
-        estimate: estimateModel({ ...model, files }, device),
-        needsDownload: !(await areCached(files)),
-      };
-    },
-    async load({ device, signal, onProgress }) {
-      // Ask the browser not to clear the model when it runs low on space. It may say no.
-      navigator.storage?.persist?.().catch(() => undefined);
-      const { startEngine } = await import('./engine.js');
-      const running = await startEngine(
-        {
-          runtime: model.runtime,
-          files: model.files,
-          engine,
-          threads: Math.min(4, device.wasmThreads.count),
-        },
-        (fraction) => onProgress({ fraction }),
-        signal,
-      );
-      return { listen: (request) => listen(running, request), dispose: () => running.dispose() };
+    check: (context) => checkModel(model, context),
+    async load(context) {
+      const engine = await loadModel(model, context);
+      return { listen: (request) => listen(engine, request), dispose: () => engine.dispose() };
     },
   };
 }
@@ -108,5 +73,3 @@ export function cleanTranscript(text: string): string {
     .replace(/\s+/g, ' ')
     .trim();
 }
-
-const baseLanguage = (language: string): string => language.split('-')[0]!.toLowerCase();

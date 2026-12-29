@@ -63,7 +63,14 @@ export type Verdict =
       /** Replaces the backend's own list, for options known only after checking, such as voices. */
       options?: OptionSpec[];
     }
-  | { status: 'unavailable'; reason: Reason; estimate?: Estimate };
+  | {
+      status: 'unavailable';
+      reason: Reason;
+      /** These three matter when the user overrides a failed estimate. */
+      estimate?: Estimate;
+      needsDownload?: boolean;
+      options?: OptionSpec[];
+    };
 
 export interface WasmThreads {
   count: number;
@@ -127,6 +134,8 @@ export interface SpeakRequest {
 export interface SynthesisSession {
   /** Resolves when the text has been spoken. */
   speak(text: string, request: SpeakRequest): Promise<void>;
+  /** Called with the next text while the current one plays, so that it can be made ready. */
+  prepare?(text: string, request: SpeakRequest): void;
   dispose(): void;
 }
 

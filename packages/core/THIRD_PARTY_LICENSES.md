@@ -2,6 +2,10 @@
 
 `dist/engine-*.js` contains code from the packages below. The Whisper models and the ONNX Runtime engine are downloaded separately, only when they are used.
 
+`dist/kokoro.js` contains code adapted from [kokoro.js](https://github.com/hexgrad/kokoro), which is licensed under Apache-2.0. The full text of that license is below, under Transformers.js.
+
+The `phonemizer` package that Kokoro needs is **not** included. It contains eSpeak NG, which is GPL-3.0. See the README.
+
 ## @huggingface/transformers 4.4.0
 
 License: Apache-2.0. Source: https://www.npmjs.com/package/@huggingface/transformers

@@ -82,7 +82,7 @@ function applyLimits(verdict: Verdict, limits: Limits, budget: MemoryBudget): Ve
   if (verdict.status === 'unavailable' || !verdict.estimate) return verdict;
   const { estimate } = verdict;
   const reason = failedLimit(estimate, verdict.needsDownload ?? false, limits, budget);
-  return reason ? { status: 'unavailable', reason, estimate } : verdict;
+  return reason ? { ...verdict, status: 'unavailable', reason } : verdict;
 }
 
 function failedLimit(
