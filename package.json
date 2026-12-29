@@ -1,0 +1,37 @@
+{
+  "name": "speech-cascade-workspace",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Workspace for the Speech Cascade libraries and demo apps",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.31.0",
+      "onFail": "download"
+    }
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "build": "pnpm -r run build",
+    "build:packages": "pnpm --filter \"./packages/*\" run build",
+    "demo:angular": "pnpm --filter \"angular-demo^...\" run build && pnpm --filter angular-demo start",
+    "test": "pnpm -r run test",
+    "lint": "pnpm -r run lint",
+    "typecheck": "pnpm -r run typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:packages": "pnpm --filter \"./packages/*\" run check:package",
+    "changeset": "changeset",
+    "version-packages": "changeset version && pnpm install --lockfile-only",
+    "release": "pnpm build:packages && pnpm check:packages && changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.2.0",
+    "prettier": "^3.10.3"
+  }
+}

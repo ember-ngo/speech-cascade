@@ -1,0 +1,5 @@
+<ul>
+  @for (item of states; track item) {
+    <li [attr.aria-current]="item === state() ? 'true' : null">{{ item }}</li>
+  }
+</ul>

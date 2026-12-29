@@ -1,0 +1,52 @@
+{
+  "name": "@speech-cascade/core",
+  "version": "0.0.0",
+  "description": "Speech recognition and synthesis for any website, using the best option the device can run",
+  "keywords": [
+    "speech",
+    "speech-recognition",
+    "speech-synthesis",
+    "voice",
+    "webgpu",
+    "wasm"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/ember-ngo/speech-cascade#readme",
+  "bugs": "https://github.com/ember-ngo/speech-cascade/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ember-ngo/speech-cascade.git",
+    "directory": "packages/core"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "check:package": "pnpm pack --out package.tgz && publint package.tgz && attw package.tgz --profile esm-only"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.6",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.1",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.59.2",
+    "vitest": "^5.0.5"
+  }
+}

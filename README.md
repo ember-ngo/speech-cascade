@@ -1,0 +1,46 @@
+# Speech Cascade
+
+Speech recognition and speech synthesis for any website, using the best option the device can run. The design is in [docs/HLD.md](docs/HLD.md), and progress is tracked in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md).
+
+This repository is at the setup stage: the packages build, but the speech features are not written yet.
+
+| Path                | Package                   | Purpose                                   |
+| ------------------- | ------------------------- | ----------------------------------------- |
+| `packages/core`     | `@speech-cascade/core`    | Framework-free library                    |
+| `packages/angular`  | `@speech-cascade/angular` | Angular components, for Angular 21 and 22 |
+| `apps/angular-demo` | not published             | Demo app for the Angular components       |
+
+## Development
+
+You need Node 26 (`nvm use`) and pnpm.
+
+```bash
+pnpm install
+pnpm demo:angular    # build the libraries, then serve the demo on http://localhost:4200
+pnpm build           # build everything, in dependency order
+pnpm test
+pnpm lint
+pnpm typecheck
+pnpm format
+pnpm check:packages  # pack each library and check it with publint and Are the Types Wrong
+```
+
+The demo uses the built libraries, exactly as a published app would. Run `pnpm build:packages` before testing, linting or type checking a fresh clone. To rebuild as you edit, run `pnpm --filter @speech-cascade/core dev` or `pnpm --filter @speech-cascade/angular dev` beside the demo.
+
+Generate a component from `packages/angular`, then export it from `src/public-api.ts`:
+
+```bash
+pnpm ng generate component my-component
+```
+
+### Versions
+
+`packages/angular` is built with Angular 21 because a library should be built with the oldest Angular version it supports. Angular 21 also fixes its TypeScript (5.9) and Vitest (4) versions, so those differ from the core's.
+
+## Releasing
+
+1. Run `pnpm changeset` with each change that users will notice, and commit the file it creates.
+2. Run the Release workflow. It opens a pull request with the new versions and changelogs.
+3. Merge that pull request, then run the workflow again to publish.
+
+Before the first release, create the `speech-cascade` organization on npm, publish each package once by hand (`pnpm version-packages`, then `pnpm release`), and add `release.yml` as a trusted publisher in each package's npm settings.
