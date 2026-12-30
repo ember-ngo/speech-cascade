@@ -7,5 +7,11 @@ allowBuilds:
   lmdb: false
   msgpackr-extract: false
 permissions:
+  onnxruntime-node:
+    build: false
+  protobufjs:
+    build: false
+  sharp:
+    build: false
   tsdown:
     skills: false

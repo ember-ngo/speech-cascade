@@ -1,0 +1,13 @@
+<section role="group" [attr.aria-label]="texts.questionTitle(question())">
+  <h2>{{ texts.questionTitle(question()) }}</h2>
+  <p>
+    {{ texts.question(question()) }}
+    @if (policy(question()); as url) {
+      <a [href]="url" target="_blank" rel="noopener">{{ texts.privacyPolicy }}</a>
+    }
+  </p>
+  <div class="actions">
+    <button type="button" (click)="question().answer(false)">{{ texts.no }}</button>
+    <button type="button" class="primary" (click)="question().answer(true)">{{ texts.yes }}</button>
+  </div>
+</section>

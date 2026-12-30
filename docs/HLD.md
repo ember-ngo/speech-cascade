@@ -52,16 +52,21 @@ The core stays small. Each backend is a separate entry point, loaded only when i
 
 ### Proposed building blocks
 
-The on-device backends wrap existing packages rather than running models directly:
+The on-device backends run models on [Transformers.js](https://github.com/huggingface/transformers.js) directly. Wrapper packages were considered, but browser-whisper and kokoro-js need different major versions of it, and neither lets the library check hashes, time out or report a blocked page.
 
-- **Recognition:** [browser-whisper](https://github.com/tanpreetjolly/browser-whisper), which uses WebGPU with a WASM fallback and caches models
-- **Synthesis:** [kokoro-js](https://www.npmjs.com/package/kokoro-js), last released in May 2025
+- **Recognition:** Whisper base, on WebGPU (about 170 MB with the engine) or WASM (about 90 MB). It runs in a worker that is bundled into the package and started from a `blob:` address, so apps need no build configuration.
+- **End of speech:** judged by loudness, which needs no extra download. A small speech detection model could replace it if noisy rooms prove to be a problem.
+- **Synthesis:** Kokoro, on WASM only (about 110 MB with the engine). WebGPU gave broken audio at every precision on the GPU we tested. On one thread it is slower than real time (a factor of about 1.7 on a fast laptop, and 0.7 with threads), so it is normally offered only when the page enables threads or the user overrides the estimate.
+- **Phonemizer license:** Kokoro needs text turned into phonemes. The usual package, `phonemizer`, is labelled Apache-2.0 but contains eSpeak NG, which is GPL-3.0. The app installs it and passes it in, so the library stays MIT and nobody takes on the GPL without a deliberate step.
+- **Broken output:** a synthesis model must produce plausible audio while loading, or the next backend is used.
 
 WASM can use several threads if the app’s page sends two response headers (COOP and COEP). Without them it falls back to one thread and runs slower. The library detects which applies and uses it in the speed estimate, so apps never have to set the headers. WebGPU does not depend on them.
 
 The app developer decides whether to use threads, because the headers affect the rest of their page. The default is no headers. The choices are listed under “Options for faster WASM” below.
 
 ### Angular test results
+
+These tests were made with the wrapper packages, before the change described above.
 
 Both packages build in a new Angular 21 app with no custom configuration, and their code loads only when speech starts. On a server with no special headers:
 
@@ -176,17 +181,26 @@ The developer sets what is allowed and the defaults. The user chooses within tha
 const voice = createVoice({
   setup: "ask-once", // or "automatic"
   language: "en",
-  recognition: { order: ["browser", "webgpu", "wasm"] },
-  synthesis: { order: ["browser", "webgpu", "wasm"] },
+  // The app passes in the backends it wants, in order of priority.
+  recognition: [browserOnDeviceRecognition(), browserDefaultRecognition()],
+  synthesis: [browserLocalVoices(), browserRemoteVoices()],
   limits: { askAboveMB: 100, maxRealTimeFactor: 1 },
-  reserve: { gpuMemoryMB: 1024 }, wasmThreads: "auto", // or "single"
-  listening: { allowed: ["push-to-talk", "pause-while-speaking"], locked: false },
+  reserve: { gpuMemoryMB: 1024 },
+  wasmThreads: "auto", // or "single"
+  listening: { allowed: ["push-to-talk", "pause-while-speaking"] },
+  locked: ["order"], // settings the user cannot change
+});
+
+const conversation = createConversation(voice, {
+  respond: (text) => askMyApp(text), // a text, or a stream of parts
 });
 
 voice.openSettings(); // for the developer's own settings button
 ```
 
-Names and numbers here are illustrative.
+Backends are passed in rather than named, so that an app installs only the model packages it uses, and other developers can add their own. Each one is a small description, and its heavy code loads only when it is chosen.
+
+The core shows no user interface. When it needs the user to agree to something, its snapshot holds a `question`, which the panel or the app shows and answers.
 
 ### Setup panel
 
@@ -200,9 +214,11 @@ The React and Angular components show the same panel:
 
 “Try it” on a model that is not downloaded yet asks for the download first. Choices are saved in the browser, and `openSettings()` reopens the panel at any time. Everything works by keyboard and screen reader, including reordering.
 
+In Angular, one component (`sc-voice-dialog`) shows the panel and every question the core asks. It is plain HTML that takes the app's font and colors, with CSS variables for the rest. Angular CDK provides the dragging, and is the only extra dependency.
+
 ### “This can run faster” notice
 
-The panel shows a small notice when speech is running on single-threaded WASM and the browser supports threads. It does not appear when WebGPU or another backend is in use, because threads would not help.
+The panel shows a small notice when speech is running on single-threaded WASM and the browser supports threads. It also appears when a backend was ruled out as too slow and threads would help it. It does not appear when WebGPU or another backend is in use, because threads would not help.
 
 The notice opens an advanced box that says:
 
@@ -225,6 +241,10 @@ The default listening mode is to pause while speaking, because it avoids the sys
 | Pause while speaking (default) | On, but off while the system speaks | Tap to interrupt |
 | Always listening | On the whole time | Just talk |
 
+### Two layers
+
+`voice.listen()` and `voice.speak()` are the basic calls, for apps that need only one direction or their own turn-taking. `createConversation()` builds on them: the app supplies `respond(text)`, and it handles the turns, the `thinking` state and interruptions. A streamed reply is spoken sentence by sentence as it arrives.
+
 ### Echo
 
 Always listening needs protection from the speaker’s own sound:
@@ -235,7 +255,7 @@ Always listening needs protection from the speaker’s own sound:
 
 ### Status events
 
-The core publishes one stream of states: `downloading`, `ready`, `listening`, `thinking`, `speaking` and `error`. Apps use it for a microphone glow, a spinner or a progress bar. The app’s own processing sits between recognition and synthesis and drives `thinking`.
+The core publishes one stream of states: `idle` (nothing loaded yet), `downloading`, `ready`, `listening`, `thinking`, `speaking` and `error`. Apps use it for a microphone glow, a spinner or a progress bar. The app’s own processing sits between recognition and synthesis and drives `thinking`.
 
 ## Privacy, permissions and failures
 
@@ -248,7 +268,11 @@ Browser speech recognition needs care, because [by default it sends audio to a s
 - **Browser, on device:** offered when the browser [supports local processing](https://developer.mozilla.org/docs/Web/API/SpeechRecognition/available_static) for the language, and labelled local. It may need a language pack download first.
 - **Browser, default:** labelled as possibly leaving the device, since the browser does not say which it used.
 
-For browser speech synthesis, each voice reports whether it is local, so labels are per voice.
+For browser speech synthesis, each voice reports whether it is local, so labels are per voice. Local and online voices are therefore two backends as well.
+
+### Consent
+
+A backend that may send data off the device needs the user's agreement once, even with automatic setup. The answer is saved. If the user says no, the next backend is tried. The developer can turn the question off with `askBeforeOffDevice: false`.
 
 ### Downloads
 
@@ -277,6 +301,7 @@ The API and component library documentation state these limits up front, in the 
 - Content Security Policy: the exact entries a strict policy needs for workers, the WASM engine and model downloads.
 - **Cloud keys:** a key in the browser is not for production.
 - **Browser speech recognition:** audio may leave the device.
+- **Kokoro's license:** its phonemizer contains GPL-3.0 code, whatever its package.json says. The app developer has to decide whether that suits their app.
 - **Downloads:** the size of each model, and that by default the user is asked first only above 100 MB.
 
 The library also reports at run time whether WASM is using one thread or several, and why, so a developer can see it without reading the documentation.

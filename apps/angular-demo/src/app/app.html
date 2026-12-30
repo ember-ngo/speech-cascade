@@ -1,7 +1,45 @@
 <main>
   <h1>Speech Cascade</h1>
-  <p>Angular demo. The component below comes from <code>&#64;speech-cascade/angular</code>.</p>
-  <sc-voice-settings [state]="state()" />
+  <p>Angular demo. Say something, and the browser says it back.</p>
+
+  <p role="status">
+    State: <strong>{{ state().state }}</strong>
+    @if (state().progress?.fraction; as fraction) {
+      <progress [value]="fraction" aria-label="Download"></progress>
+    }
+    @if (state().partial) {
+      <span>“{{ state().partial }}”</span>
+    }
+  </p>
+
+  @if (state().error; as error) {
+    <p role="alert">{{ error.message }}</p>
+  }
+
+  <p>
+    @if (!talk().active) {
+      <button type="button" (click)="start()">Talk</button>
+    } @else {
+      @if (pushToTalk() && state().state === 'listening') {
+        <button type="button" (click)="release()">Done talking</button>
+      }
+      @if (state().state === 'speaking') {
+        <button type="button" (click)="interrupt()">Interrupt</button>
+      }
+      <button type="button" (click)="stop()">Stop</button>
+    }
+    <button type="button" (click)="voice.openSettings()">Voice settings</button>
+  </p>
+  <h2>Conversation</h2>
+  <ol>
+    @for (message of talk().messages; track $index) {
+      <li>
+        <strong>{{ message.role === 'user' ? 'You' : 'App' }}:</strong> {{ message.text }}
+      </li>
+    } @empty {
+      <li>Nothing yet.</li>
+    }
+  </ol>
 </main>
 
-<router-outlet />
+<sc-voice-dialog [voice]="voice" />

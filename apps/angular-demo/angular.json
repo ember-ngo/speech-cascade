@@ -53,6 +53,15 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "headers": {
+              "Cross-Origin-Opener-Policy": "same-origin",
+              "Cross-Origin-Embedder-Policy": "require-corp"
+            },
+            "prebundle": {
+              "exclude": ["@speech-cascade/angular", "@speech-cascade/core"]
+            }
+          },
           "configurations": {
             "production": {
               "buildTarget": "angular-demo:build:production"

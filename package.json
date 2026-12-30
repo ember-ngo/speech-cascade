@@ -21,6 +21,8 @@
     "build:packages": "pnpm --filter \"./packages/*\" run build",
     "demo:angular": "pnpm --filter \"angular-demo^...\" run build && pnpm --filter angular-demo start",
     "test": "pnpm -r run test",
+    "e2e": "pnpm -r --if-present run e2e",
+    "e2e:models": "pnpm --filter angular-demo e2e:models",
     "lint": "pnpm -r run lint",
     "typecheck": "pnpm -r run typecheck",
     "format": "prettier --write .",

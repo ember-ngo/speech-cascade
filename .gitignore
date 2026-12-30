@@ -23,3 +23,7 @@ __screenshots__/
 !.vscode/extensions.json
 .DS_Store
 Thumbs.db
+
+# Playwright
+test-results/
+playwright-report/

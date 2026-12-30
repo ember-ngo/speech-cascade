@@ -2,23 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 
 describe('App', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-    }).compileComponents();
-  });
-
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
-
-  it('should render the library component', async () => {
+  it('starts idle, and offers to talk', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Speech Cascade');
-    expect(compiled.querySelector('sc-voice-settings [aria-current]')?.textContent).toBe('ready');
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('[role=status]')?.textContent).toContain('idle');
+    expect(page.querySelector('button')?.textContent).toBe('Talk');
   });
 });
