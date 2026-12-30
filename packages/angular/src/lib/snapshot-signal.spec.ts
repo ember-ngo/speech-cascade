@@ -1,6 +1,6 @@
 import { EnvironmentInjector, createEnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { createVoice } from '@speech-cascade/core';
+import { createVoice } from '@ember.ngo/speech-cascade';
 
 import { snapshotSignal } from './snapshot-signal';
 

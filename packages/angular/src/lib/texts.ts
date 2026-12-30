@@ -1,5 +1,5 @@
 import { InjectionToken, inject, type Provider } from '@angular/core';
-import type { Backend, DataLocation, Estimate, Question, Reason } from '@speech-cascade/core';
+import type { Backend, DataLocation, Estimate, Question, Reason } from '@ember.ngo/speech-cascade';
 
 /** Every text the components show. Replace any of them with `provideVoiceTexts()`. */
 export interface VoiceTexts {

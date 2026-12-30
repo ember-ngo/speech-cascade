@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import type { OptionSpec, OptionValue } from '@speech-cascade/core';
+import type { OptionSpec, OptionValue } from '@ember.ngo/speech-cascade';
 
 /** Builds a control for each option that a backend declares. */
 @Component({

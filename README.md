@@ -4,7 +4,7 @@ Speech recognition and speech synthesis for any website, using the best option t
 
 > [!WARNING]
 > This library is vibe coded and not gone through elaborate testing, code review, and validation. This is being used in internal experimental projects, which are also at a similar stage. In case this is useful to you feel free to file issues, contribute, or encourage us to refine it for broader use.
-> 
+
 Voice conversations work, with Whisper and Kokoro on the device or with the browser's own speech features. The Angular library adds a settings panel. Nothing is published to npm yet.
 
 | Path                | Package                             | Purpose                                   |

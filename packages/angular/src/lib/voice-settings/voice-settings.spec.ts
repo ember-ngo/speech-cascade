@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { createVoice, type SynthesisBackend, type VoiceConfig } from '@speech-cascade/core';
+import { createVoice, type SynthesisBackend, type VoiceConfig } from '@ember.ngo/speech-cascade';
 
 import { provideVoiceTexts } from '../texts';
 import { VoiceSettings } from './voice-settings';

@@ -1,5 +1,5 @@
 import { DestroyRef, type Signal, assertInInjectionContext, inject, signal } from '@angular/core';
-import type { Subscribable } from '@speech-cascade/core';
+import type { Subscribable } from '@ember.ngo/speech-cascade';
 
 /**
  * Follows a voice or a conversation as a signal, until the surrounding component is destroyed.

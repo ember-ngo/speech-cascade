@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import type { Question } from '@speech-cascade/core';
+import type { Question } from '@ember.ngo/speech-cascade';
 
 import { injectVoiceTexts } from '../texts';
 

@@ -4,6 +4,7 @@ Angular components for [Speech Cascade](https://github.com/ember-ngo/speech-casc
 
 > [!WARNING]
 > This library is vibe coded and not gone through elaborate testing, code review, and validation. This is being used in internal experimental projects, which are also at a similar stage. In case this is useful to you feel free to file issues, contribute, or encourage us to refine it for broader use.
+
 ```bash
 npm install @ember.ngo/speech-cascade-angular @ember.ngo/speech-cascade @angular/cdk
 ```

@@ -4,9 +4,10 @@ The framework-free core of [Speech Cascade](https://github.com/ember-ngo/speech-
 
 > [!WARNING]
 > This library is vibe coded and not gone through elaborate testing, code review, and validation. This is being used in internal experimental projects, which are also at a similar stage. In case this is useful to you feel free to file issues, contribute, or encourage us to refine it for broader use.
+
 ```ts
-import { createConversation, createVoice } from '@speech-cascade/core';
-import { browserDefaultRecognition, browserLocalVoices } from '@speech-cascade/core/browser';
+import { createConversation, createVoice } from '@ember.ngo/speech-cascade';
+import { browserDefaultRecognition, browserLocalVoices } from '@ember.ngo/speech-cascade/browser';
 
 const voice = createVoice({
   recognition: [browserDefaultRecognition()],
@@ -29,7 +30,7 @@ For one direction only, use `voice.listen()` or `voice.speak(text)`.
 ## On-device recognition
 
 ```ts
-import { whisperBackends } from '@speech-cascade/core/whisper';
+import { whisperBackends } from '@ember.ngo/speech-cascade/whisper';
 
 const voice = createVoice({
   recognition: [...whisperBackends(), browserDefaultRecognition()],
@@ -71,7 +72,7 @@ npm install phonemizer
 ```
 
 ```ts
-import { kokoroBackends } from '@speech-cascade/core/kokoro';
+import { kokoroBackends } from '@ember.ngo/speech-cascade/kokoro';
 
 const voice = createVoice({
   synthesis: [browserLocalVoices(), ...kokoroBackends({ phonemizer: () => import('phonemizer') })],

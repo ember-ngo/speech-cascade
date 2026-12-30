@@ -21,7 +21,7 @@ import {
   type SpeechTask,
   type Voice,
   type VoiceSnapshot,
-} from '@speech-cascade/core';
+} from '@ember.ngo/speech-cascade';
 
 import { OptionControls } from '../option-controls/option-controls';
 import { injectVoiceTexts } from '../texts';

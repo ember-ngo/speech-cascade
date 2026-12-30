@@ -7,7 +7,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
-import type { Voice } from '@speech-cascade/core';
+import type { Voice } from '@ember.ngo/speech-cascade';
 
 import { followVoice } from '../follow';
 import { injectVoiceTexts } from '../texts';
