@@ -8,7 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import type { ListeningMode, SettingName, Voice } from '@speech-cascade/core';
+import type { ListeningMode, SettingName, Voice } from '@ember.ngo/speech-cascade';
 
 import { BackendList } from '../backend-list/backend-list';
 import { followVoice } from '../follow';

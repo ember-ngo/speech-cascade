@@ -1,5 +1,5 @@
 /*
- * Public API of @speech-cascade/angular
+ * Public API of @ember.ngo/speech-cascade-angular
  */
 
 export * from './lib/snapshot-signal';

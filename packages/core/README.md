@@ -1,7 +1,9 @@
-# @speech-cascade/core
+# @ember.ngo/speech-cascade
 
 The framework-free core of [Speech Cascade](https://github.com/ember-ngo/speech-cascade#readme): speech recognition and synthesis for any website.
 
+> [!WARNING]
+> This library is vibe coded and not gone through elaborate testing, code review, and validation. This is being used in internal experimental projects, which are also at a similar stage. In case this is useful to you feel free to file issues, contribute, or encourage us to refine it for broader use.
 ```ts
 import { createConversation, createVoice } from '@speech-cascade/core';
 import { browserDefaultRecognition, browserLocalVoices } from '@speech-cascade/core/browser';

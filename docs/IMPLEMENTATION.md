@@ -9,11 +9,15 @@ Tick an item when it is merged with tests. The order of the steps is a proposal,
 ## 1. Workspace setup
 
 - [x] pnpm workspace, with shared formatting and a lint setup in each package
-- [x] `@speech-cascade/core`: tsdown build, strict TypeScript, Vitest
-- [x] `@speech-cascade/angular`: ng-packagr build with Angular 21, checked in an Angular 22 app
+- [x] `@ember.ngo/speech-cascade`: tsdown build, strict TypeScript, Vitest
+- [x] `@ember.ngo/speech-cascade-angular`: ng-packagr build with Angular 21, checked in an Angular 22 app
 - [x] Angular demo app that uses the built libraries
 - [x] Package checks with publint and Are the Types Wrong
 - [x] Changesets, with CI and release workflows written
+- [ ] See the CI workflow pass on GitHub
+- [ ] Confirm the `@ember.ngo` npm scope is available, and create the organization
+
+The core currently exports only the list of voice states, and `sc-voice-settings` is a placeholder that shows them.
 
 ## 2. Core contracts
 
@@ -88,7 +92,7 @@ This comes before the on-device models because it needs no downloads.
 
 ## 9. React
 
-- [ ] `@speech-cascade/react`, for React 18 and later, with the same panel
+- [ ] `@ember.ngo/speech-cascade-react`, for React 18 and later, with the same panel
 - [ ] React demo app
 
 ## Later

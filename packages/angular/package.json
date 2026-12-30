@@ -1,5 +1,5 @@
 {
-  "name": "@speech-cascade/angular",
+  "name": "@ember.ngo/speech-cascade-angular",
   "version": "0.0.0",
   "description": "Angular components for Speech Cascade",
   "keywords": [
@@ -39,7 +39,7 @@
     "@angular/core": "^21.0.0 || ^22.0.0"
   },
   "dependencies": {
-    "@speech-cascade/core": "workspace:^",
+    "@ember.ngo/speech-cascade": "workspace:^",
     "tslib": "^2.3.0"
   },
   "devDependencies": {

@@ -2,13 +2,16 @@
 
 Speech recognition and speech synthesis for any website, using the best option the device can run. The design is in [docs/HLD.md](docs/HLD.md), and progress is tracked in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md).
 
+> [!WARNING]
+> This library is vibe coded and not gone through elaborate testing, code review, and validation. This is being used in internal experimental projects, which are also at a similar stage. In case this is useful to you feel free to file issues, contribute, or encourage us to refine it for broader use.
+> 
 Voice conversations work, with Whisper and Kokoro on the device or with the browser's own speech features. The Angular library adds a settings panel. Nothing is published to npm yet.
 
-| Path                | Package                   | Purpose                                   |
-| ------------------- | ------------------------- | ----------------------------------------- |
-| `packages/core`     | `@speech-cascade/core`    | Framework-free library                    |
-| `packages/angular`  | `@speech-cascade/angular` | Angular components, for Angular 21 and 22 |
-| `apps/angular-demo` | not published             | Demo app for the Angular components       |
+| Path                | Package                             | Purpose                                   |
+| ------------------- | ----------------------------------- | ----------------------------------------- |
+| `packages/core`     | `@ember.ngo/speech-cascade`         | Framework-free library                    |
+| `packages/angular`  | `@ember.ngo/speech-cascade-angular` | Angular components, for Angular 21 and 22 |
+| `apps/angular-demo` | not published                       | Demo app for the Angular components       |
 
 ## Development
 
@@ -27,7 +30,7 @@ pnpm format
 pnpm check:packages  # pack each library and check it with publint and Are the Types Wrong
 ```
 
-The demo uses the built libraries, exactly as a published app would. Run `pnpm build:packages` before testing, linting or type checking a fresh clone. To rebuild as you edit, run `pnpm --filter @speech-cascade/core dev` or `pnpm --filter @speech-cascade/angular dev` beside the demo.
+The demo uses the built libraries, exactly as a published app would. Run `pnpm build:packages` before testing, linting or type checking a fresh clone. To rebuild as you edit, run `pnpm --filter @ember.ngo/speech-cascade dev` or `pnpm --filter @ember.ngo/speech-cascade-angular dev` beside the demo.
 
 Generate a component from `packages/angular`, then export it from `src/public-api.ts`:
 
@@ -49,4 +52,4 @@ The libraries are MIT. Using the Kokoro voices requires the app to install `phon
 2. Run the Release workflow. It opens a pull request with the new versions and changelogs.
 3. Merge that pull request, then run the workflow again to publish.
 
-Before the first release, create the `speech-cascade` organization on npm, publish each package once by hand (`pnpm version-packages`, then `pnpm release`), and add `release.yml` as a trusted publisher in each package's npm settings.
+Before the first release, create the `ember.ngo` organization on npm, publish each package once by hand (`pnpm version-packages`, then `pnpm release`), and add `release.yml` as a trusted publisher in each package's npm settings.

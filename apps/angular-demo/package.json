@@ -15,12 +15,12 @@
   "private": true,
   "dependencies": {
     "@angular/cdk": "^21.2.14",
+    "@ember.ngo/speech-cascade-angular": "workspace:^",
+    "@ember.ngo/speech-cascade": "workspace:^",
     "@angular/common": "^21.2.0",
     "@angular/compiler": "^21.2.0",
     "@angular/core": "^21.2.0",
     "@angular/platform-browser": "^21.2.0",
-    "@speech-cascade/angular": "workspace:^",
-    "@speech-cascade/core": "workspace:^",
     "phonemizer": "^1.2.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"

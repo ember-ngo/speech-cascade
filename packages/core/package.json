@@ -1,5 +1,5 @@
 {
-  "name": "@speech-cascade/core",
+  "name": "@ember.ngo/speech-cascade",
   "version": "0.0.0",
   "description": "Speech recognition and synthesis for any website, using the best option the device can run",
   "keywords": [

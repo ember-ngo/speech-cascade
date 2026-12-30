@@ -7,7 +7,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "@speech-cascade/angular": {
+    "@ember.ngo/speech-cascade-angular": {
       "projectType": "library",
       "root": "",
       "sourceRoot": "src",

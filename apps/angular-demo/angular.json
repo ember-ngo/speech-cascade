@@ -59,7 +59,7 @@
               "Cross-Origin-Embedder-Policy": "require-corp"
             },
             "prebundle": {
-              "exclude": ["@speech-cascade/angular", "@speech-cascade/core"]
+              "exclude": ["@ember.ngo/speech-cascade-angular", "@ember.ngo/speech-cascade"]
             }
           },
           "configurations": {

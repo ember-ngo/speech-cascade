@@ -4,5 +4,5 @@
   "lib": {
     "entryFile": "src/public-api.ts"
   },
-  "allowedNonPeerDependencies": ["@speech-cascade/core"]
+  "allowedNonPeerDependencies": ["@ember.ngo/speech-cascade"]
 }

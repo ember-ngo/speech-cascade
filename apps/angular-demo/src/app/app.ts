@@ -1,14 +1,14 @@
 import { Component, computed } from '@angular/core';
-import { VoiceDialog, snapshotSignal } from '@speech-cascade/angular';
-import { createConversation, createVoice } from '@speech-cascade/core';
+import { VoiceDialog, snapshotSignal } from '@ember.ngo/speech-cascade-angular';
+import { createConversation, createVoice } from '@ember.ngo/speech-cascade';
 import {
   browserDefaultRecognition,
   browserLocalVoices,
   browserOnDeviceRecognition,
   browserRemoteVoices,
-} from '@speech-cascade/core/browser';
-import { kokoroBackends } from '@speech-cascade/core/kokoro';
-import { whisperBackends } from '@speech-cascade/core/whisper';
+} from '@ember.ngo/speech-cascade/browser';
+import { kokoroBackends } from '@ember.ngo/speech-cascade/kokoro';
+import { whisperBackends } from '@ember.ngo/speech-cascade/whisper';
 
 @Component({
   selector: 'demo-root',
