@@ -1,5 +1,6 @@
 // Adapted from kokoro.js (https://github.com/hexgrad/kokoro), Apache-2.0. Changes: TypeScript, the
 // phonemizer is passed in, and long texts are cut instead of truncated.
+import { clockTimes, initials, money, ranges, titles } from './text.js';
 
 /**
  * Turns words into IPA phonemes, for `en-us` or `en`. The `phonemizer` package fits. It contains
@@ -11,6 +12,7 @@ export interface Phonemizer {
 
 const punctuation = /(\s*[;:,.!?¡¿—…"«»“”(){}[\]]+\s*)+/g;
 
+/** For a phonemizer that the app passes in. It is expected to behave like eSpeak. */
 export async function toPhonemes(
   text: string,
   british: boolean,
@@ -56,42 +58,28 @@ export function cut(phonemes: string, limit = 500): string[] {
   return parts;
 }
 
-/** Writes out what the phonemizer would misread, such as times, years and money. */
+/** Writes out what eSpeak would misread, such as times, years and money. */
 export function normalize(text: string): string {
-  return text
+  const quotes = text
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/[(«]/g, '«')
     .replace(/[)»]/g, '»')
-    .replace(/[^\S\n]+/g, ' ')
-    .replace(/\bD[Rr]\.(?= [A-Z])/g, 'Doctor')
-    .replace(/\b(?:Mr\.|MR\.(?= [A-Z]))/g, 'Mister')
-    .replace(/\b(?:Ms\.|MS\.(?= [A-Z]))/g, 'Miss')
-    .replace(/\b(?:Mrs\.|MRS\.(?= [A-Z]))/g, 'Mrs')
-    .replace(/\betc\.(?! [A-Z])/gi, 'etc')
-    .replace(/\b(y)eah?\b/gi, "$1e'a")
-    .replace(/[$£]\d[\d,]*(?:\.\d+)?(?: hundred| thousand| (?:[bm]|tr)illion)?\b/gi, (match) =>
-      money(match.replace(/,/g, '')),
-    )
-    .replace(/(?<=\d),(?=\d{3})/g, '')
-    .replace(/\d*\.\d+|\b\d{4}s?\b|(?<!:)\b(?:[1-9]|1[0-2]):[0-5]\d\b(?!:)/g, timeOrYear)
-    .replace(/\d*\.\d+/g, decimal)
-    .replace(/(?<=\d)-(?=\d)/g, ' to ')
-    .replace(/(?<=\d)S/g, ' S')
-    .replace(/(?<=[BCDFGHJ-NP-TV-Z])'?s\b/g, "'S")
-    .replace(/(?<=X')S\b/g, 's')
-    .replace(/(?:[A-Za-z]\.){2,} [a-z]/g, (match) => match.replace(/\./g, '-'))
-    .replace(/(?<=[A-Z])\.(?=[A-Z])/gi, '-')
-    .trim();
+    .replace(/[^\S\n]+/g, ' ');
+  const words = titles(quotes).replace(/\b(y)eah?\b/gi, "$1e'a");
+  const numbers = clockTimes(money(words).replace(/(?<=\d),(?=\d{3})/g, ''))
+    .replace(/\d*\.\d+|\b\d{4}s?\b/g, year)
+    .replace(/\d*\.\d+/g, decimal);
+  return initials(
+    ranges(numbers)
+      .replace(/(?<=\d)S/g, ' S')
+      .replace(/(?<=[BCDFGHJ-NP-TV-Z])'?s\b/g, "'S")
+      .replace(/(?<=X')S\b/g, 's'),
+  ).trim();
 }
 
-function timeOrYear(match: string): string {
+function year(match: string): string {
   if (match.includes('.')) return match;
-  if (match.includes(':')) {
-    const [hour, minute] = match.split(':').map(Number) as [number, number];
-    if (minute === 0) return `${hour} o'clock`;
-    return minute < 10 ? `${hour} oh ${minute}` : `${hour} ${minute}`;
-  }
   const year = Number(match.slice(0, 4));
   if (year < 1100 || year % 1000 < 10) return match;
   const left = match.slice(0, 2);
@@ -99,20 +87,6 @@ function timeOrYear(match: string): string {
   const plural = match.endsWith('s') ? 's' : '';
   if (right === 0) return `${left} hundred${plural}`;
   return right < 10 ? `${left} oh ${right}${plural}` : `${left} ${right}${plural}`;
-}
-
-function money(match: string): string {
-  const dollars = match.startsWith('$');
-  const unit = dollars ? 'dollar' : 'pound';
-  const amount = match.slice(1);
-  if (Number.isNaN(Number(amount))) return `${amount} ${unit}s`;
-  const [whole, fraction] = amount.split('.') as [string, string | undefined];
-  const main = `${whole} ${unit}${whole === '1' ? '' : 's'}`;
-  const coins = Number((fraction ?? '').slice(0, 2).padEnd(2, '0'));
-  if (coins === 0) return main;
-  const one = dollars ? 'cent' : 'penny';
-  const many = dollars ? 'cents' : 'pence';
-  return `${main} and ${coins} ${coins === 1 ? one : many}`;
 }
 
 function decimal(match: string): string {

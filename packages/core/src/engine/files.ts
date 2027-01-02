@@ -28,6 +28,7 @@ export async function areCached(files: readonly CatalogFile[]): Promise<boolean>
 export async function getFiles(
   files: readonly CatalogFile[],
   onProgress: (fraction: number) => void,
+  signal?: AbortSignal,
 ): Promise<Map<CatalogFile, ArrayBuffer>> {
   const cache = await openCache();
   const contents = new Map<CatalogFile, ArrayBuffer>();
@@ -41,10 +42,14 @@ export async function getFiles(
   let received = 0;
   await Promise.all(
     missing.map(async (file) => {
-      const content = await download(file, (bytes) => {
-        received += bytes;
-        onProgress(Math.min(1, received / total));
-      });
+      const content = await download(
+        file,
+        (bytes) => {
+          received += bytes;
+          onProgress(Math.min(1, received / total));
+        },
+        signal,
+      );
       contents.set(file, content);
       try {
         await cache?.put(cacheKey(file), new Response(content));
@@ -56,8 +61,15 @@ export async function getFiles(
   return contents;
 }
 
-async function download(file: CatalogFile, onBytes: (count: number) => void): Promise<ArrayBuffer> {
+async function download(
+  file: CatalogFile,
+  onBytes: (count: number) => void,
+  signal?: AbortSignal,
+): Promise<ArrayBuffer> {
   const controller = new AbortController();
+  const abort = (): void => controller.abort(signal?.reason);
+  if (signal?.aborted) abort();
+  signal?.addEventListener('abort', abort);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const alive = (): void => {
     clearTimeout(timer);
@@ -91,6 +103,7 @@ async function download(file: CatalogFile, onBytes: (count: number) => void): Pr
     throw error;
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
   }
 }
 

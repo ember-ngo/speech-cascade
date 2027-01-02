@@ -358,3 +358,92 @@ test('reorders the list at once', async () => {
   voice.updateSettings({ order: { recognition: ['b', 'a'] } });
   expect(voice.snapshot.recognition.map((item) => item.backend.id)).toEqual(['b', 'a']);
 });
+
+test('onStart fires once for the whole text, also when another backend takes over', async () => {
+  const broken = fakeSynthesis('broken', { manual: true });
+  const other = fakeSynthesis('other');
+  const first = await broken.load({} as never);
+  const second = await other.load({} as never);
+  const onStart = vi.fn();
+  first.speak = async (_, request) => {
+    request.onStart!();
+    throw new Error('boom');
+  };
+  second.speak = async (_, request) => request.onStart!();
+  const voice = createVoice({ synthesis: [broken, other], storage: null });
+  await voice.speak('One. Two.', { onStart });
+  expect(voice.snapshot.active.synthesis).toBe('other');
+  expect(onStart).toHaveBeenCalledOnce();
+});
+
+test('onStart does not fire when speech is cancelled first', async () => {
+  const speaker = fakeSynthesis('speaker');
+  const session = await speaker.load({} as never);
+  let start: () => void = () => undefined;
+  session.speak = (_, request) => {
+    start = request.onStart!;
+    return new Promise(() => undefined);
+  };
+  const voice = createVoice({ synthesis: [speaker], storage: null });
+  const onStart = vi.fn();
+  const speaking = voice.speak('Hi.', { onStart });
+  await state(voice, 'speaking');
+  voice.stop();
+  await expect(speaking).rejects.toMatchObject({ code: 'cancelled' });
+  start();
+  expect(onStart).not.toHaveBeenCalled();
+});
+
+test('an error in onStart is the app’s, and does not break the backend', async () => {
+  const report = vi.fn();
+  vi.stubGlobal('reportError', report);
+  const speaker = fakeSynthesis('speaker');
+  const session = await speaker.load({} as never);
+  session.speak = async (_, request) => request.onStart!();
+  const voice = createVoice({ synthesis: [speaker], storage: null });
+  const error = new Error('app');
+  await voice.speak('Hi.', {
+    onStart: () => {
+      throw error;
+    },
+  });
+  expect(report).toHaveBeenCalledWith(error);
+});
+
+test('prepareSpeech does nothing until a backend is loaded, and never disturbs speech', async () => {
+  const onLoad = vi.fn();
+  const speaker = fakeSynthesis('speaker', { manual: true, onLoad });
+  const voice = createVoice({ synthesis: [speaker], storage: null });
+  voice.prepareSpeech('Not yet.');
+  await Promise.resolve();
+  expect(onLoad).not.toHaveBeenCalled();
+  expect(voice.snapshot).toMatchObject({ state: 'idle', synthesis: [] });
+
+  const session = await speaker.load({} as never);
+  session.prepare = vi.fn();
+  const speaking = voice.speak('Current.');
+  await state(voice, 'speaking');
+  const pronunciations = { one: 'wˈʌn' };
+  voice.prepareSpeech('One. Two. Three.', { pronunciations });
+  await vi.waitFor(() => expect(session.prepare).toHaveBeenCalledTimes(2));
+  expect(session.prepare).toHaveBeenCalledWith(
+    'One.',
+    expect.objectContaining({ pronunciations }),
+    'later',
+  );
+  expect(voice.snapshot.state).toBe('speaking');
+  speaker.finish();
+  await speaking;
+  expect(speaker.spoken).toEqual(['Current.']);
+});
+
+test('tells each backend what the user chose for its options', async () => {
+  const speaker = fakeSynthesis('speaker');
+  const check = vi.spyOn(speaker, 'check');
+  const load = vi.spyOn(speaker, 'load');
+  const options = { speaker: { voice: 'emma' } };
+  const storage = memoryStorage({ 'speech-cascade': JSON.stringify({ options }) });
+  await createVoice({ synthesis: [speaker], storage }).prepare();
+  expect(check.mock.calls[0]![0].options).toEqual({ voice: 'emma' });
+  expect(load.mock.calls[0]![0].options).toEqual({ voice: 'emma' });
+});

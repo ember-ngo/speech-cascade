@@ -7,8 +7,13 @@ import {
   browserOnDeviceRecognition,
   browserRemoteVoices,
 } from '@ember.ngo/speech-cascade/browser';
-import { kokoroBackends } from '@ember.ngo/speech-cascade/kokoro';
+import { defaultCatalog, kokoroBackends, kokoroWebGpu } from '@ember.ngo/speech-cascade/kokoro';
 import { whisperBackends } from '@ember.ngo/speech-cascade/whisper';
+
+// Opening the demo with ?kokoro-webgpu adds the WebGPU model, which some GPUs cannot run properly.
+const catalog = new URLSearchParams(location.search).has('kokoro-webgpu')
+  ? { ...defaultCatalog, models: [kokoroWebGpu, ...defaultCatalog.models] }
+  : defaultCatalog;
 
 @Component({
   selector: 'demo-root',
@@ -20,13 +25,7 @@ export class App {
   protected readonly voice = createVoice({
     // The browser's default recognition may send the voice to a server, so it comes last.
     recognition: [browserOnDeviceRecognition(), ...whisperBackends(), browserDefaultRecognition()],
-    synthesis: [
-      browserLocalVoices(),
-      // This package contains GPL-3.0 code. Read the license note in the core's README before you
-      // copy this line into your own app.
-      ...kokoroBackends({ phonemizer: () => import('phonemizer') }),
-      browserRemoteVoices(),
-    ],
+    synthesis: [browserLocalVoices(), ...kokoroBackends({ catalog }), browserRemoteVoices()],
   });
   private readonly conversation = createConversation(this.voice, {
     respond: (text) => `You said: ${text}`,

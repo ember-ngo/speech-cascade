@@ -24,3 +24,14 @@ test('treats a failing or missing GPU adapter as no WebGPU', async () => {
   vi.stubGlobal('navigator', { gpu: { requestAdapter: () => Promise.resolve(null) } });
   expect((await detectDevice()).webgpu).toBeNull();
 });
+
+test.each([{ isFallbackAdapter: true }, { info: { isFallbackAdapter: true } }])(
+  'does not count a software GPU (%#)',
+  async (kind) => {
+    const adapter = { limits: { maxBufferSize: 1 << 28 }, features: new Set() };
+    vi.stubGlobal('navigator', { gpu: { requestAdapter: async () => ({ ...adapter, ...kind }) } });
+    expect((await detectDevice()).webgpu).toBeNull();
+    vi.stubGlobal('navigator', { gpu: { requestAdapter: async () => adapter } });
+    expect((await detectDevice()).webgpu).toEqual({ maxBufferMB: 256, shaderF16: false });
+  },
+);

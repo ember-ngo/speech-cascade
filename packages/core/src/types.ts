@@ -89,6 +89,8 @@ export interface CheckContext {
   /** A BCP 47 tag, such as `en` or `en-GB`. */
   language: string;
   device: DeviceInfo;
+  /** What the user has chosen for this backend's own options, as far as it was saved. */
+  options?: Readonly<Record<string, OptionValue>>;
 }
 
 export interface Progress {
@@ -125,17 +127,30 @@ export interface RecognitionSession {
   dispose(): void;
 }
 
-export interface SpeakRequest {
+export interface SpeechOptions {
+  /**
+   * Word -> phonemes in Kokoro's notation. Ignores case. Wins over the dictionaries. Browser voices
+   * and custom phonemizers ignore it.
+   */
+  pronunciations?: Readonly<Record<string, string>>;
+}
+
+export interface SpeakRequest extends SpeechOptions {
   language: string;
   options: Readonly<Record<string, OptionValue>>;
   signal: AbortSignal;
+  /** Call this when sound begins to play. Only the first call counts. */
+  onStart?: () => void;
 }
 
 export interface SynthesisSession {
   /** Resolves when the text has been spoken. */
   speak(text: string, request: SpeakRequest): Promise<void>;
-  /** Called with the next text while the current one plays, so that it can be made ready. */
-  prepare?(text: string, request: SpeakRequest): void;
+  /**
+   * Makes a text ready without speaking it. It is the `next` one while another text plays, or may be
+   * spoken `later`. Must not download anything.
+   */
+  prepare?(text: string, request: SpeakRequest, priority?: 'next' | 'later'): void;
   dispose(): void;
 }
 

@@ -33,6 +33,8 @@ import type {
   Recognition,
   RecognitionBackend,
   RecognitionSession,
+  SpeakRequest,
+  SpeechOptions,
   SpeechTask,
   SynthesisBackend,
   SynthesisSession,
@@ -107,6 +109,14 @@ export interface Speaking {
   cancel(): void;
 }
 
+export interface SpeakOptions extends SpeechOptions {
+  /**
+   * Called once, when the first sound plays. The `speaking` state begins earlier, because the audio
+   * may still have to be made. Never called if speech is cancelled before that.
+   */
+  onStart?: () => void;
+}
+
 export interface Voice extends Subscribable<VoiceSnapshot> {
   readonly language: string;
   readonly allowedListeningModes: readonly ListeningMode[];
@@ -120,7 +130,13 @@ export interface Voice extends Subscribable<VoiceSnapshot> {
   /** Hears one utterance. Stops anything being spoken first. */
   listen(options?: { untilStopped?: boolean }): Listening;
   /** Speaks a text, or a text that is still arriving. Stops listening first. */
-  speak(text: string | AsyncIterable<string>): Promise<void>;
+  speak(text: string | AsyncIterable<string>, options?: SpeakOptions): Promise<void>;
+  /**
+   * Makes a text ready that will probably be spoken soon, so that it starts without a pause. Pass
+   * the same `pronunciations` to `speak()`. Does nothing unless a synthesis backend is loaded, which
+   * `prepare()` does. Only the first two sentences are made, since the rest follows during speech.
+   */
+  prepareSpeech(text: string, options?: SpeechOptions): void;
   /**
    * Hears one utterance with the given backend, even if it is not the first choice or its estimate
    * failed. Never falls back to another one. Cancelling also stops its download.
@@ -151,6 +167,9 @@ interface Loaded<T extends SpeechTask> {
   session: Tasks[T]['session'];
   options: OptionSpec[];
 }
+
+/** How much of a text `prepareSpeech()` makes ready. A backend keeps only a few sentences. */
+const preparedSentences = 2;
 
 type QuestionBody = Question extends infer Q
   ? Q extends unknown
@@ -274,6 +293,7 @@ export function createVoice(config: VoiceConfig = {}): Voice {
           limits,
           budget,
           overrides,
+          saved: settings.options,
         },
       ),
     );
@@ -289,6 +309,7 @@ export function createVoice(config: VoiceConfig = {}): Voice {
           limits,
           budget: deduct(budget, chosen?.verdict.estimate),
           overrides,
+          saved: settings.options,
         },
       ),
     );
@@ -417,6 +438,7 @@ export function createVoice(config: VoiceConfig = {}): Voice {
     const session = await backend.load({
       language,
       device: store.snapshot.device!,
+      options: store.snapshot.settings.options[backend.id] ?? {},
       signal,
       onProgress: (progress) => {
         if (!signal.aborted) refresh({ progress });
@@ -583,13 +605,36 @@ export function createVoice(config: VoiceConfig = {}): Voice {
     };
   }
 
+  const requestFor = (
+    chosen: Loaded<'synthesis'>,
+    { pronunciations }: SpeechOptions,
+    signal: AbortSignal,
+  ): SpeakRequest => ({
+    language,
+    options: optionValues(chosen),
+    signal,
+    ...(pronunciations ? { pronunciations } : {}),
+  });
+
   async function speak(
     text: string | AsyncIterable<string>,
+    options: SpeakOptions = {},
     controller = begin(),
     only?: string,
   ): Promise<void> {
     const { signal } = controller;
     const source = sentences(text, language);
+    let started = false;
+    const onStart = (): void => {
+      if (started || signal.aborted) return;
+      started = true;
+      try {
+        options.onStart?.();
+      } catch (error) {
+        // The app's error, which must not count as a broken backend.
+        reportError(error);
+      }
+    };
     try {
       let upcoming = source.next();
       for (;;) {
@@ -603,11 +648,11 @@ export function createVoice(config: VoiceConfig = {}): Voice {
           activity = 'speaking';
           thinking = false;
           refresh();
-          const request = { language, options: optionValues(chosen), signal };
+          const request = { ...requestFor(chosen, options, signal), onStart };
           const spoken = chosen.session.speak(next.value, request);
           following.then(
             ({ done, value }) => {
-              if (!done && !signal.aborted) chosen.session.prepare?.(value, request);
+              if (!done && !signal.aborted) chosen.session.prepare?.(value, request, 'next');
             },
             () => undefined,
           );
@@ -626,9 +671,25 @@ export function createVoice(config: VoiceConfig = {}): Voice {
     }
   }
 
+  function prepareSpeech(text: string, options: SpeechOptions = {}): void {
+    const chosen = loaded.synthesis;
+    if (!chosen?.session.prepare) return;
+    const request = requestFor(chosen, options, new AbortController().signal);
+    const prepare = async (): Promise<void> => {
+      let count = 0;
+      for await (const sentence of sentences(text, language)) {
+        if (loaded.synthesis !== chosen) return;
+        chosen.session.prepare?.(sentence, request, 'later');
+        if (++count === preparedSentences) return;
+      }
+    };
+    // Nobody waits for this. An error surfaces if the text is spoken.
+    prepare().catch(() => undefined);
+  }
+
   function trySpeaking(backendId: string, text: string): Speaking {
     const controller = beginTrial();
-    const result = speak(text, controller, backendId);
+    const result = speak(text, {}, controller, backendId);
     result.catch(() => undefined);
     return {
       result,
@@ -724,7 +785,8 @@ export function createVoice(config: VoiceConfig = {}): Voice {
       }
     },
     listen: (options) => listen(options),
-    speak: (text) => speak(text),
+    speak: (text, options) => speak(text, options),
+    prepareSpeech,
     tryListening: (backendId) => listen({}, backendId),
     trySpeaking,
     setThinking(value) {

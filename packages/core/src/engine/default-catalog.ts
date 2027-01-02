@@ -1,4 +1,4 @@
-import type { Catalog, CatalogFile, CatalogVoice } from '../catalog.js';
+import type { Accent, Catalog, CatalogFile, CatalogModel, CatalogVoice } from '../catalog.js';
 
 /** Pinned to one revision, so that the files always match their hashes. */
 const from =
@@ -108,9 +108,70 @@ const kokoroShared: CatalogFile[] = [
   ),
 ];
 
+const dictionary = (path: string, bytes: number, sha256: string): CatalogFile => ({
+  url: `https://raw.githubusercontent.com/hexgrad/misaki/fba1236595f2d2bf21d414ba6e57d25256afada3/misaki/data/${path}`,
+  bytes,
+  sha256,
+});
+
+/** From misaki, Apache-2.0. */
+export const defaultDictionaries: Record<Accent, CatalogFile[]> = {
+  'en-US': [
+    dictionary(
+      'us_gold.json',
+      3000469,
+      'dc414872a49a28ae6c141463d502fd945f3b2fde040484fdc47d00cc4612686f',
+    ),
+    dictionary(
+      'us_silver.json',
+      3099517,
+      'de8f67be911bb6c659187b4a65fd966b6a30e56350e0f790d763210b053ac475',
+    ),
+  ],
+  'en-GB': [
+    dictionary(
+      'gb_gold.json',
+      2838552,
+      '29e62f4b60261c88f7f3c2c7811ca3825978948090b72d2b27d565b729282f71',
+    ),
+    dictionary(
+      'gb_silver.json',
+      3663898,
+      '48131e2d92ccc41655f4543e87e0f938e71463eb5a54be7f0693bb712ebb6bce',
+    ),
+  ],
+};
+
+/**
+ * Kokoro at full precision, for apps that choose to offer it. It is not in the default catalog,
+ * because some GPUs compute broken audio. The library notices and moves on to the next backend, but
+ * only after the large download. The speed and memory were measured on one of those GPUs, an AMD
+ * Radeon 890M, where the amount of work is the same.
+ */
+export const kokoroWebGpu: CatalogModel = {
+  id: 'kokoro-webgpu',
+  name: 'Kokoro (WebGPU)',
+  task: 'synthesis',
+  languages: ['en'],
+  runtime: 'webgpu',
+  files: [
+    ...kokoroShared,
+    kokoroFile(
+      'onnx/model.onnx',
+      325532232,
+      '8fbea51ea711f2af382e88c833d9e288c6dc82ce5e98421ea61c058ce21a34cb',
+    ),
+  ],
+  memoryMB: 500,
+  realTimeFactor: 0.4,
+  license: 'Apache-2.0',
+  voices,
+};
+
 /** The models that ship with the library. The memory figures are rough guesses. */
 export const defaultCatalog: Catalog = {
   version: 1,
+  dictionaries: defaultDictionaries,
   models: [
     {
       id: 'whisper-base-webgpu',
@@ -159,8 +220,8 @@ export const defaultCatalog: Catalog = {
       threadedRealTimeFactor: 0.4,
       license: 'Apache-2.0',
     },
-    // Kokoro has no WebGPU entry on purpose. On an AMD Radeon 890M, WebGPU gave broken audio at every
-    // precision. The speeds below were measured on that machine's processor, a Ryzen AI 9 HX 370.
+    // `kokoroWebGpu` is left out on purpose. See its comment. The speeds below were measured on a
+    // Ryzen AI 9 HX 370.
     {
       id: 'kokoro-wasm',
       name: 'Kokoro (WASM)',

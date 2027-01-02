@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import type { DeviceInfo } from '../src/index.js';
-import { defaultCatalog, kokoroBackends } from '../src/kokoro/index.js';
+import { defaultCatalog, kokoroBackends, kokoroWebGpu } from '../src/kokoro/index.js';
 import { cut, normalize, toPhonemes } from '../src/kokoro/phonemes.js';
 
 beforeEach(() => vi.stubGlobal('caches', undefined));
@@ -58,4 +58,20 @@ test('refuses a synthesis model without voices', () => {
   expect(() => kokoroBackends({ phonemizer, catalog: { version: 1, models } })).toThrow(
     'no voices',
   );
+});
+
+test('offers the WebGPU model only to apps that add it', async () => {
+  expect(kokoroBackends().map(({ id }) => id)).toEqual(['kokoro-wasm']);
+  const models = [kokoroWebGpu, ...defaultCatalog.models];
+  const [gpu, wasm] = kokoroBackends({ catalog: { ...defaultCatalog, models } });
+  expect([gpu!.id, wasm!.id]).toEqual(['kokoro-webgpu', 'kokoro-wasm']);
+  const device: DeviceInfo = {
+    webgpu: { maxBufferMB: 2048, shaderF16: false },
+    wasm: true,
+    wasmThreads: { count: 1, reason: 'page-not-isolated' },
+  };
+  const verdict = await gpu!.check({ language: 'en', device });
+  expect(verdict).toMatchObject({ status: 'available', needsDownload: true });
+  expect(verdict.estimate).toMatchObject({ memoryPool: 'gpu' });
+  expect(verdict.estimate!.downloadMB).toBeGreaterThan(300);
 });
