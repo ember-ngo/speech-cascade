@@ -50,12 +50,15 @@ This comes before the on-device models because it needs no downloads.
 
 - [x] Choose the first recognition model: Whisper base, run directly on Transformers.js
 - [x] Run recorded speech through it on WebGPU and WASM (`pnpm e2e:models`)
-- [x] Choose the first synthesis model: Kokoro. The app supplies the phonemizer, because of its GPL-3.0 license
+- [x] Choose the first synthesis model: Kokoro
+- [x] Built-in English phonemizer, American and British, without GPL code
 - [ ] Table of memory and speed per model and device class, to feed the estimates
 - [x] Downloads: ask above the limit, progress, cancel, hash check and persistent storage
 - [x] Recognition backend (WebGPU and WASM), as its own entry point
 - [x] Synthesis backend (WASM), as its own entry point
-- [ ] Kokoro on WebGPU. It gave broken audio on an AMD Radeon 890M, so test other GPUs and newer engine versions
+- [x] Kokoro on WebGPU, for apps that add it. Broken audio is noticed, and WASM takes over
+- [ ] Put Kokoro on WebGPU in the default catalog, once it works on the Radeon 890M. See [the measurements](#kokoro-on-webgpu)
+- [x] `onStart`, `prepareSpeech()` and `pronunciations`, for apps that time visuals to speech
 - [x] Content Security Policy check and timeout, so a blocked page reports an error
 - [x] Move to the next backend after a failure, asking first about a download or sending voice off the device
 
@@ -103,3 +106,21 @@ This comes before the on-device models because it needs no downloads.
 - Short-lived tokens or a proxy for cloud providers
 - Our own page on each provider's privacy policy and terms
 - Built-in support for turning on WASM threads per route
+
+## Measurements
+
+### Kokoro on WebGPU
+
+Tested on January 1, 2027, on an AMD Radeon 890M (RDNA 3, Linux, Vulkan) in Playwright's Chromium. Both full-precision exports were given four sentences in three voices, and Whisper base on WASM wrote down what it heard. Nobody has listened to the recordings yet.
+
+| Transformers.js | ONNX Runtime Web       | `Kokoro-82M-v1.0-ONNX` | `Kokoro-82M-v1.0-ONNX-timestamped` |
+| --------------- | ---------------------- | ---------------------- | ---------------------------------- |
+| 4.4.0           | 1.31.1                 | broken                 | broken                             |
+| 4.3.2           | 1.31.0-dev.20260914    | broken                 | broken                             |
+| 4.4.0           | 1.33.0-dev.20261112    | broken                 | broken                             |
+
+- The two exports gave the same levels and peaks, so the export is not the cause.
+- The same full-precision file on WASM was understood without a mistake. The fault is therefore in how WebGPU runs it on this GPU.
+- The length is right, but the speech is gone: a murmur at about a tenth of the normal level, with spikes of up to 270 in some sentences. Whisper heard “Buh!”, “Oh” or “I'm sorry”.
+- Speed: a real-time factor of 0.29 to 0.43. Memory: about 450 MB more in use on the GPU.
+- The test word that the worker speaks after loading has an RMS level of 0.056 to 0.113 in the eight voices on WASM, and 0.002 to 0.020 on this GPU. Its peak is often ordinary, so the check now looks at the level as well.

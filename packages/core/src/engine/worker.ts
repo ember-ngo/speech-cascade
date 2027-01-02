@@ -21,6 +21,7 @@ import type {
   ToWorker,
   TranscribeMessage,
 } from './messages.js';
+import { isPlausible } from './plausible.js';
 
 const scope = self as unknown as {
   postMessage(message: FromWorker, transfer?: Transferable[]): void;
@@ -121,16 +122,6 @@ async function transcribe({ audio, language }: TranscribeMessage): Promise<strin
     ...(audio.length > 30 * 16_000 ? { chunk_length_s: 30, stride_length_s: 5 } : {}),
   });
   return (Array.isArray(output) ? output : [output]).map((item) => item.text).join(' ');
-}
-
-/** Some GPUs compute wrong results without an error: invalid numbers, silence or huge spikes. */
-function isPlausible(audio: Float32Array): boolean {
-  let peak = 0;
-  for (const sample of audio) {
-    if (!Number.isFinite(sample)) return false;
-    peak = Math.max(peak, Math.abs(sample));
-  }
-  return peak > 0.01 && peak < 2;
 }
 
 async function synthesize({

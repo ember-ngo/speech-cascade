@@ -6,7 +6,7 @@ import { areCached } from './files.js';
 
 export const baseLanguage = (language: string): string => language.split('-')[0]!.toLowerCase();
 
-const modelFiles = (model: CatalogModel): CatalogFile[] => [
+export const modelFiles = (model: CatalogModel): CatalogFile[] => [
   ...model.files,
   ...(model.voices ?? []).map((voice) => voice.file),
 ];
@@ -14,6 +14,8 @@ const modelFiles = (model: CatalogModel): CatalogFile[] => [
 export async function checkModel(
   model: CatalogModel,
   { language, device }: CheckContext,
+  /** Files that the backend loads besides the model. */
+  extraFiles: readonly CatalogFile[] = [],
 ): Promise<Verdict> {
   const needsF16 = model.files.some(({ url }) => /f16\.onnx$/.test(new URL(url).pathname));
   const supported =
@@ -27,7 +29,7 @@ export async function checkModel(
     return { status: 'unavailable', reason: { code: 'language-not-supported', language } };
   }
   const { mjs, wasm } = engineFiles[model.runtime];
-  const files = [...modelFiles(model), mjs, wasm];
+  const files = [...modelFiles(model), ...extraFiles, mjs, wasm];
   return {
     status: 'available',
     estimate: estimateModel({ ...model, files }, device),

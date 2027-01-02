@@ -23,6 +23,15 @@ test('accepts a valid catalog and normalizes hashes', () => {
   expect(parseCatalog(catalog()).models[0]?.files[0]?.sha256).toBe('a'.repeat(64));
 });
 
+test('accepts dictionaries of its own, for one accent or both', () => {
+  expect(parseCatalog(catalog())).not.toHaveProperty('dictionaries');
+  const dictionaries = { 'en-GB': [model.files[1]] };
+  expect(parseCatalog({ ...catalog(), dictionaries }).dictionaries).toEqual(dictionaries);
+  expect(() => parseCatalog({ ...catalog(), dictionaries: { 'en-US': [] } })).toThrow(
+    'dictionaries.en-US must not be empty',
+  );
+});
+
 test.each([
   [null, 'catalog must be an object'],
   [{ version: 2, models: [] }, 'version must be 1'],

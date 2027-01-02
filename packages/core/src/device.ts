@@ -5,6 +5,9 @@ const MB = 1024 * 1024;
 interface GpuAdapter {
   limits: { maxBufferSize: number };
   features: { has(name: string): boolean };
+  /** Older browsers report it here, and newer ones in `info`. */
+  isFallbackAdapter?: boolean;
+  info?: { isFallbackAdapter?: boolean };
 }
 
 interface DeviceNavigator {
@@ -27,7 +30,8 @@ export async function detectDevice(threads: 'auto' | 'single' = 'auto'): Promise
 async function detectWebGpu(nav: DeviceNavigator): Promise<DeviceInfo['webgpu']> {
   try {
     const adapter = await nav.gpu?.requestAdapter();
-    if (!adapter) return null;
+    // A fallback adapter runs on the processor, where WASM is faster.
+    if (!adapter || adapter.isFallbackAdapter || adapter.info?.isFallbackAdapter) return null;
     return {
       maxBufferMB: Math.floor(adapter.limits.maxBufferSize / MB),
       shaderF16: adapter.features.has('shader-f16'),

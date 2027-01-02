@@ -215,9 +215,6 @@ importers:
       '@ember.ngo/speech-cascade-angular':
         specifier: workspace:^
         version: link:../../packages/angular/dist
-      phonemizer:
-        specifier: ^1.2.1
-        version: 1.2.1
       rxjs:
         specifier: ~7.8.0
         version: 7.8.2
@@ -3903,9 +3900,6 @@ packages:
 
   pathe@2.0.3:
     resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
-
-  phonemizer@1.2.1:
-    resolution: {integrity: sha512-v0KJ4mi2T4Q7eJQ0W15Xd4G9k4kICSXE8bpDeJ8jisL4RyJhNWsweKTOi88QXFc4r4LZlz5jVL5lCHhkpdT71A==}
 
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
@@ -8342,8 +8336,6 @@ snapshots:
   path-to-regexp@8.4.2: {}
 
   pathe@2.0.3: {}
-
-  phonemizer@1.2.1: {}
 
   picocolors@1.1.1: {}
 

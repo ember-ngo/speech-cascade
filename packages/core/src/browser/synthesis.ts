@@ -103,7 +103,7 @@ const playing = new Set<SpeechSynthesisUtterance>();
 
 function speak(
   text: string,
-  { language, options, signal }: SpeakRequest,
+  { language, options, signal, onStart }: SpeakRequest,
   voices: SpeechSynthesisVoice[],
 ): Promise<void> {
   const utterance = new SpeechSynthesisUtterance(text);
@@ -126,6 +126,9 @@ function speak(
       signal.removeEventListener('abort', abort);
       playing.delete(utterance);
       settle();
+    };
+    utterance.onstart = () => {
+      if (!signal.aborted) onStart?.();
     };
     utterance.onend = () => finish(resolve);
     utterance.onerror = ({ error }) => finish(() => reject(toVoiceError(error)));

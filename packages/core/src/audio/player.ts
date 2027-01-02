@@ -4,14 +4,21 @@ import { VoiceError, cancelled } from '../errors.js';
 const startMs = 1000;
 
 export interface Player {
-  play(audio: Float32Array, sampleRate: number, volume: number, signal: AbortSignal): Promise<void>;
+  play(
+    audio: Float32Array,
+    sampleRate: number,
+    volume: number,
+    signal: AbortSignal,
+    /** Called as the sound begins. */
+    onStart?: () => void,
+  ): Promise<void>;
   close(): void;
 }
 
 export function createPlayer(): Player {
   const context = new AudioContext();
   return {
-    async play(audio, sampleRate, volume, signal) {
+    async play(audio, sampleRate, volume, signal, onStart) {
       if (context.state !== 'running') {
         // This promise stays open while the browser holds audio back.
         await Promise.race([context.resume(), new Promise((done) => setTimeout(done, startMs))]);
@@ -42,6 +49,7 @@ export function createPlayer(): Player {
           resolve();
         };
         source.start();
+        onStart?.();
       });
     },
     close: () => void context.close().catch(() => undefined),

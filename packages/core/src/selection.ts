@@ -59,12 +59,22 @@ export function deduct(budget: MemoryBudget, estimate: Estimate | undefined): Me
 export function checkBackends<B extends Backend>(
   backends: readonly B[],
   context: CheckContext,
-  options: { limits: Limits; budget: MemoryBudget; overrides: readonly string[] },
+  options: {
+    limits: Limits;
+    budget: MemoryBudget;
+    overrides: readonly string[];
+    /** What the user chose for each backend's own options, by backend id. */
+    saved?: Readonly<Record<string, CheckContext['options']>>;
+  },
 ): Promise<Candidate<B>[]> {
   return Promise.all(
     backends.map(async (backend) => ({
       backend,
-      verdict: applyLimits(await safeCheck(backend, context), options.limits, options.budget),
+      verdict: applyLimits(
+        await safeCheck(backend, { ...context, options: options.saved?.[backend.id] ?? {} }),
+        options.limits,
+        options.budget,
+      ),
       overridden: options.overrides.includes(backend.id),
     })),
   );

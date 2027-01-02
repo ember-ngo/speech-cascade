@@ -35,9 +35,17 @@ export interface CatalogVoice {
   file: CatalogFile;
 }
 
+/** The accents that Kokoro's built-in phonemizer can read. */
+export type Accent = 'en-US' | 'en-GB';
+
 export interface Catalog {
   version: 1;
   models: CatalogModel[];
+  /**
+   * Pronunciation dictionaries for synthesis, in misaki's JSON format and in order of trust. An
+   * accent that is left out uses the library's own.
+   */
+  dictionaries?: Partial<Record<Accent, CatalogFile[]>>;
 }
 
 /** Checks untrusted JSON and returns it as a catalog. Unknown fields are dropped. */
@@ -50,7 +58,12 @@ export function parseCatalog(input: unknown): Catalog {
     if (ids.has(id)) fail('models', `has the id "${id}" more than once`);
     ids.add(id);
   }
-  return { version: 1, models };
+  const dictionaries = root['dictionaries'];
+  return {
+    version: 1,
+    models,
+    ...(dictionaries === undefined ? {} : { dictionaries: parseDictionaries(dictionaries) }),
+  };
 }
 
 /** Fetches a catalog. Its hashes are only as trustworthy as the address it comes from. */
@@ -80,6 +93,19 @@ export function estimateModel(model: CatalogModel, device: DeviceInfo): Estimate
     realTimeFactor: (threaded && model.threadedRealTimeFactor) || model.realTimeFactor,
     source: 'estimated',
   };
+}
+
+function parseDictionaries(input: unknown): NonNullable<Catalog['dictionaries']> {
+  const dictionaries = object(input, 'dictionaries');
+  const result: NonNullable<Catalog['dictionaries']> = {};
+  for (const accent of ['en-US', 'en-GB'] as const) {
+    if (dictionaries[accent] === undefined) continue;
+    const path = `dictionaries.${accent}`;
+    result[accent] = nonEmpty(dictionaries[accent], path).map((item, i) =>
+      parseFile(item, `${path}[${i}]`),
+    );
+  }
+  return result;
 }
 
 function parseModel(input: unknown, path: string): CatalogModel {

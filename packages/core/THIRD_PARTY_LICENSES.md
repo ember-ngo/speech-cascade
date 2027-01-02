@@ -4,7 +4,7 @@
 
 `dist/kokoro.js` contains code adapted from [kokoro.js](https://github.com/hexgrad/kokoro), which is licensed under Apache-2.0. The full text of that license is below, under Transformers.js.
 
-The `phonemizer` package that Kokoro needs is **not** included. It contains eSpeak NG, which is GPL-3.0. See the README.
+The built-in English phonemizer for Kokoro derives from misaki. Its dictionaries are downloaded at run time, and are not part of this package. The npm package `phonemizer`, which an app may use instead, is **not** included. It contains eSpeak NG, which is GPL-3.0. See the README.
 
 ## @huggingface/transformers 4.4.0
 
@@ -457,3 +457,9 @@ License: MIT. Source: https://www.npmjs.com/package/onnxruntime-web
 ## onnxruntime-common 1.31.1
 
 License: MIT. Source: https://www.npmjs.com/package/onnxruntime-common
+
+## misaki
+
+License: Apache-2.0, as above. Source: https://github.com/hexgrad/misaki
+
+The rules for endings, articles and letters in `src/kokoro/english` derive from misaki's `en.py`. They were rewritten in TypeScript and simplified. At run time, the library downloads misaki's English dictionaries (`us_gold.json`, `us_silver.json`, `gb_gold.json` and `gb_silver.json`), unchanged, from revision `fba1236595f2d2bf21d414ba6e57d25256afada3`.

@@ -19,7 +19,7 @@ export default defineConfig({
       // Downloads the real models and plays a recording as the microphone. See `pnpm e2e:models`.
       name: 'models',
       testMatch: 'models.spec.ts',
-      timeout: 120_000,
+      timeout: 700_000,
       fullyParallel: true,
       use: {
         permissions: ['microphone'],

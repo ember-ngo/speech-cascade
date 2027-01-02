@@ -56,8 +56,8 @@ The on-device backends run models on [Transformers.js](https://github.com/huggin
 
 - **Recognition:** Whisper base, on WebGPU (about 170 MB with the engine) or WASM (about 90 MB). It runs in a worker that is bundled into the package and started from a `blob:` address, so apps need no build configuration.
 - **End of speech:** judged by loudness, which needs no extra download. A small speech detection model could replace it if noisy rooms prove to be a problem.
-- **Synthesis:** Kokoro, on WASM only (about 110 MB with the engine). WebGPU gave broken audio at every precision on the GPU we tested. On one thread it is slower than real time (a factor of about 1.7 on a fast laptop, and 0.7 with threads), so it is normally offered only when the page enables threads or the user overrides the estimate.
-- **Phonemizer license:** Kokoro needs text turned into phonemes. The usual package, `phonemizer`, is labelled Apache-2.0 but contains eSpeak NG, which is GPL-3.0. The app installs it and passes it in, so the library stays MIT and nobody takes on the GPL without a deliberate step.
+- **Synthesis:** Kokoro, on WASM by default (about 115 MB with the engine and one accent’s dictionaries). On one thread it is slower than real time (a factor of about 1.7 on a fast laptop, and 0.7 with threads), so it is normally offered only when the page enables threads or the user overrides the estimate. A WebGPU version is exported for apps to add, but is not in the default catalog, because an AMD Radeon 890M computes broken audio with it. See [the measurements](IMPLEMENTATION.md#kokoro-on-webgpu).
+- **Phonemizer:** Kokoro needs text turned into phonemes. The usual package, `phonemizer`, is labelled Apache-2.0 but contains eSpeak NG, which is GPL-3.0. So the library has its own for English, with the dictionaries of misaki (Apache-2.0) and rough rules for words they lack. An app can still pass in another one.
 - **Broken output:** a synthesis model must produce plausible audio while loading, or the next backend is used.
 
 WASM can use several threads if the app’s page sends two response headers (COOP and COEP). Without them it falls back to one thread and runs slower. The library detects which applies and uses it in the speed estimate, so apps never have to set the headers. WebGPU does not depend on them.
@@ -301,7 +301,7 @@ The API and component library documentation state these limits up front, in the 
 - Content Security Policy: the exact entries a strict policy needs for workers, the WASM engine and model downloads.
 - **Cloud keys:** a key in the browser is not for production.
 - **Browser speech recognition:** audio may leave the device.
-- **Kokoro's license:** its phonemizer contains GPL-3.0 code, whatever its package.json says. The app developer has to decide whether that suits their app.
+- **Kokoro's pronunciation:** the built-in phonemizer does not look at grammar, so words such as “read” always get their most common sound, and unknown names are guessed. Apps can supply pronunciations.
 - **Downloads:** the size of each model, and that by default the user is asked first only above 100 MB.
 
 The library also reports at run time whether WASM is using one thread or several, and why, so a developer can see it without reading the documentation.

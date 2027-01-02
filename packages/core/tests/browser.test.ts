@@ -125,7 +125,10 @@ test('separates local voices from online ones, and speaks only with its own', as
     voice('local', 'en_US', true),
     voice('german', 'de-DE', true),
   ];
-  const speak = vi.fn((utterance: { onend: () => void }) => utterance.onend());
+  const speak = vi.fn((utterance: { onstart: () => void; onend: () => void }) => {
+    utterance.onstart();
+    utterance.onend();
+  });
   vi.stubGlobal('navigator', { languages: [] });
   vi.stubGlobal('SpeechSynthesisUtterance', class {});
   vi.stubGlobal('speechSynthesis', { getVoices: () => voices, speak, cancel: vi.fn() });
@@ -140,6 +143,8 @@ test('separates local voices from online ones, and speaks only with its own', as
 
   const session = await browserLocalVoices().load(loadContext());
   const { signal } = new AbortController();
-  await session.speak('hi', { language: 'en', options: { voice: 'cloud' }, signal });
+  const onStart = vi.fn();
+  await session.speak('hi', { language: 'en', options: { voice: 'cloud' }, signal, onStart });
+  expect(onStart).toHaveBeenCalledOnce();
   expect(speak.mock.calls[0]?.[0]).toMatchObject({ voice: voices[1] });
 });
